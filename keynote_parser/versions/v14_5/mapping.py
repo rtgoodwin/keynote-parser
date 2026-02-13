@@ -77,10 +77,19 @@ TSPRegistryMapping = {1: 'KN.DocumentArchive', 2: 'KN.ShowArchive', 3: 'KN.UISta
 
 def compute_maps():
     name_class_map = {}
+    
+    def add_message_and_nested(message_type):
+        """Recursively add a message type and all its nested types to the map."""
+        name_class_map[message_type.DESCRIPTOR.full_name] = message_type
+        for nested in message_type.DESCRIPTOR.nested_types:
+            if hasattr(message_type, nested.name):
+                nested_class = getattr(message_type, nested.name)
+                add_message_and_nested(nested_class)
+    
     for file in PROTO_FILES:
         for message_name in file.DESCRIPTOR.message_types_by_name:
             message_type = getattr(file, message_name)
-            name_class_map[message_type.DESCRIPTOR.full_name] = message_type
+            add_message_and_nested(message_type)
 
     id_name_map = {}
     for k, v in list(TSPRegistryMapping.items()):
