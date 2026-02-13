@@ -1,6 +1,6 @@
 # /// script
 # dependencies = [
-#   "protobuf>=3.20.0rc1,<4",
+#   "protobuf>=5.0",
 #   "rich",
 # ]
 # ///
@@ -21,9 +21,42 @@ from typing import List
 
 from google.protobuf import descriptor_pb2
 from google.protobuf.descriptor_pool import DescriptorPool
-from google.protobuf.internal.decoder import SkipField, _DecodeVarint
 from google.protobuf.message import DecodeError
 from rich.progress import track
+
+# Compatibility shim for protobuf 5.x which removed SkipField
+try:
+    from google.protobuf.internal.decoder import SkipField, _DecodeVarint
+except ImportError:
+    # Protobuf 5.x compatibility
+    from google.protobuf.internal.decoder import _DecodeVarint32 as _DecodeVarint
+    
+    def SkipField(buffer, pos, end, tag_bytes):
+        """Skip a field in the protobuf wire format. Returns new position or -1 on error."""
+        wire_type = tag_bytes[0] & 0x7
+        
+        if wire_type == 0:  # Varint
+            while pos < end:
+                if buffer[pos] & 0x80 == 0:
+                    return pos + 1
+                pos += 1
+            return -1
+        elif wire_type == 1:  # 64-bit
+            return pos + 8 if pos + 8 <= end else -1
+        elif wire_type == 2:  # Length-delimited
+            try:
+                length, new_pos = _DecodeVarint(buffer, pos)
+                return new_pos + length if new_pos + length <= end else -1
+            except:
+                return -1
+        elif wire_type == 3:  # Start group (deprecated)
+            return -1
+        elif wire_type == 4:  # End group (deprecated)
+            return -1
+        elif wire_type == 5:  # 32-bit
+            return pos + 4 if pos + 4 <= end else -1
+        else:
+            return -1
 
 PROTO_TYPES = {
     1: "double",

@@ -1,6 +1,8 @@
+#!/usr/bin/env -S uv run --python 3.14
 # /// script
+# requires-python = ">=3.12"
 # dependencies = [
-#   "protobuf>=3.20.0rc1,<4",
+#   "protobuf>=5.0",
 #   "rich",
 # ]
 # ///
@@ -16,9 +18,13 @@ import os
 import plistlib
 import shutil
 import subprocess
+import sys
 import tempfile
 from contextlib import contextmanager
 from typing import Generator
+
+# Add repo root to path for dumper module imports
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from rich.logging import RichHandler
 
@@ -41,18 +47,6 @@ def unsigned_copy_of(app_path: str) -> Generator[str, None, None]:
     app_name = os.path.basename(app_path).replace(".app", "")
     unsigned_app_bundle_filename = f"{app_name}.unsigned.app"
 
-    # Get the identity from the system:
-    logging.info("Getting codesigning identity...")
-    identity = subprocess.check_output(
-        ["security", "find-identity", "-v", "-p", "codesigning"]
-    ).decode()
-    identity = identity.split('"')[1]
-    if not identity:
-        raise ValueError(
-            "No codesigning identity found; please create one in Keychain Access first."
-        )
-    logging.info(f"Resigning {app_path} with local codesigning identity: {identity!r}")
-
     with tempfile.TemporaryDirectory() as temp_dir:
         target = os.path.join(temp_dir, unsigned_app_bundle_filename)
         logging.info(f"Copying {app_path} to {target}...")
@@ -66,16 +60,13 @@ def unsigned_copy_of(app_path: str) -> Generator[str, None, None]:
                 os.path.join(target, "Contents", "MacOS", app_name),
             ]
         )
-        # Resign the app with the local identity:
-        logging.info(
-            f"Resigning {target} with local codesigning identity: {identity!r}"
-        )
+        # Resign the app with ad-hoc signing (no identity needed):
+        logging.info(f"Re-signing {target} with ad-hoc signature...")
         subprocess.run(
             [
                 "codesign",
-                "--sign",
-                identity,
-                "--verbose",
+                "-s", "-",  # ad-hoc signing
+                "-f",       # force
                 os.path.join(target, "Contents", "MacOS", app_name),
             ]
         )
