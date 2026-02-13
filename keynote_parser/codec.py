@@ -13,6 +13,7 @@ try:
     HAS_LZFSE = True
 except ImportError:
     HAS_LZFSE = False
+from google.protobuf import descriptor_pool
 from google.protobuf.internal.decoder import _DecodeVarint32
 from google.protobuf.internal.encoder import _VarintBytes
 from google.protobuf.json_format import MessageToDict, ParseDict
@@ -188,7 +189,21 @@ class ProtobufPatch(object):
                 "Message info was:\n%s\nObject was:\n%s" % (message_info, data)
             )
         for diff_path in message_info.diff_field_path.path:
-            patched_field = proto_klass.DESCRIPTOR.fields_by_number[diff_path]
+            # Try regular fields first
+            if diff_path in proto_klass.DESCRIPTOR.fields_by_number:
+                patched_field = proto_klass.DESCRIPTOR.fields_by_number[diff_path]
+            else:
+                # Try extension fields (field numbers >= 10000 are typically extensions)
+                try:
+                    pool = descriptor_pool.Default()
+                    patched_field = pool.FindExtensionByNumber(
+                        proto_klass.DESCRIPTOR, diff_path
+                    )
+                except KeyError:
+                    raise NotImplementedError(
+                        f"Don't know how to find field {diff_path} on {proto_klass.DESCRIPTOR.full_name}. "
+                        f"Not in fields_by_number and not a registered extension."
+                    )
             field_message_class = import_version(version)[1][
                 patched_field.message_type.full_name
             ]

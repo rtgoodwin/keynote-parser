@@ -1,0 +1,316 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337827'
+      messageInfos:
+      - objectReferences:
+        - '2337829'
+        type: 245
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.OperationStorage
+      daysWithAnEntry:
+        ranges:
+        - length: 1
+          location: 9137
+        - length: 1
+          location: 9144
+        - length: 1
+          location: 9151
+        - length: 1
+          location: 9158
+        - length: 1
+          location: 9165
+        - length: 1
+          location: 9167
+        - length: 1
+          location: 9172
+      entries:
+        identifier: '2337829'
+      lastDocumentRevisionIdentifier:
+      - '5064201873752931368'
+      - '12219069966555418755'
+      lastDocumentRevisionSequence: 261
+      lastUnskippableDocumentRevisionBeforeEntriesIdentifier:
+      - '7444296110751348574'
+      - '214498396451584395'
+      lastUnskippableDocumentRevisionBeforeEntriesSequence: 232
+      lastUnskippableDocumentRevisionInEntriesIdentifier:
+      - '7296651804816698632'
+      - '16351510955486305166'
+      lastUnskippableDocumentRevisionInEntriesSequence: 259
+      operationCount: '12'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337829'
+      messageInfos:
+      - objectReferences:
+        - '2337854'
+        type: 246
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.OperationStorageEntryArray
+      largeArray:
+        estimatedByteSize: '1278'
+        maxSegmentElementCount: '2500'
+        ranges:
+        - length: 29
+          location: 0
+        segments:
+        - identifier: '2337854'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337854'
+      messageInfos:
+      - type: 247
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.OperationStorageEntryArraySegment
+      elements:
+      - commandOperationEntries:
+        - commandIdentifierSameAsRevisionIdentifier: true
+          operations:
+          - addressIdentifier:
+            - '17461104398065878521'
+            - '18430044966993184651'
+            - '11478933406609783107'
+            - '11081912768428380332'
+            - '15799654946751512437'
+            - '15573252201647587220'
+            - '4344300610851705518'
+            - '17919043656391311295'
+            propertyId: 50
+            type: UpdateId
+        documentRevisionIdentifier:
+        - '7372005315573073070'
+        - '412302446747793323'
+        documentRevisionSequenceDelta: 2
+        fileFormatVersion:
+        - 14
+        - 4
+        - 1
+        firstEntryCreationTime: 789501476.980965
+      - commandOperationEntries:
+        - commandIdentifierSameAsRevisionIdentifier: true
+          operations:
+          - addressIdentifier:
+            - '17461104398065878521'
+            - '18430044966993184651'
+            - '11478933406609783107'
+            - '11081912768428380332'
+            - '15799654946751512437'
+            - '15573252201647587220'
+            - '4344300610851705518'
+            - '17919043656391311295'
+            propertyId: 50
+            type: UpdateId
+        creationTimeDiffBucket: 10080
+        documentRevisionIdentifier:
+        - '13494613333076426006'
+        - '6156246297739404206'
+        documentRevisionSequenceDelta: 2
+      - commandOperationEntries:
+        - commandIdentifierSameAsRevisionIdentifier: true
+          operations:
+          - addressIdentifier:
+            - '7371493005177400014'
+            - '16665070211174493877'
+            - '15294626959198172789'
+            - '8802182122666137260'
+            - '15150915673682888009'
+            - '6145331125267773343'
+            - '14576643094833697655'
+            - '11271555933648248235'
+            rangeList:
+            - 0
+            - 55
+          - addressIdentifier:
+            - '7371493005177400014'
+            - '16665070211174493877'
+            - '15294626959198172789'
+            - '8802182122666137260'
+            - '15150915673682888009'
+            - '6145331125267773343'
+            - '14576643094833697655'
+            - '11271555933648248235'
+            rangeList:
+            - 1
+            - 0
+        - coalescedCommandEntryCount: '2'
+        creationTimeDiffBucket: 20160
+        documentRevisionIdentifier:
+        - '6072183806068934431'
+        - '8773011274962102716'
+        documentRevisionSequenceDelta: 2
+      - commandOperationEntries:
+        - commandIdentifierSameAsRevisionIdentifier: true
+          operations:
+          - addressIdentifier:
+            - '17461104398065878521'
+            - '18430044966993184651'
+            - '11478933406609783107'
+            - '11081912768428380332'
+            - '15799654946751512437'
+            - '15573252201647587220'
+            - '4344300610851705518'
+            - '17919043656391311295'
+            propertyId: 50
+            type: UpdateId
+        documentRevisionIdentifier:
+        - '5279645145666620861'
+        - '3976664244036305040'
+      - commandOperationEntries:
+        - commandIdentifierSameAsRevisionIdentifier: true
+          operations:
+          - addressIdentifier:
+            - '7371493005177400014'
+            - '16665070211174493877'
+            - '15294626959198172789'
+            - '8802182122666137260'
+            - '15150915673682888009'
+            - '6145331125267773343'
+            - '14576643094833697655'
+            - '11271555933648248235'
+            insertLength: '0'
+            rangeList:
+            - 1
+            - 1
+          - addressIdentifier:
+            - '7371493005177400014'
+            - '16665070211174493877'
+            - '15294626959198172789'
+            - '8802182122666137260'
+            - '15150915673682888009'
+            - '6145331125267773343'
+            - '14576643094833697655'
+            - '11271555933648248235'
+            insertLength: '55'
+            rangeList:
+            - 0
+            - 1
+        - coalescedCommandEntryCount: '2'
+        documentRevisionIdentifier:
+        - '14432218106788225089'
+        - '7442748834134269063'
+        documentRevisionSequenceDelta: 1
+      - commandOperationEntries:
+        - commandIdentifierSameAsRevisionIdentifier: true
+          operations:
+          - addressIdentifier:
+            - '17461104398065878521'
+            - '18430044966993184651'
+            - '11478933406609783107'
+            - '11081912768428380332'
+            - '15799654946751512437'
+            - '15573252201647587220'
+            - '4344300610851705518'
+            - '17919043656391311295'
+            propertyId: 50
+            type: UpdateId
+        creationTimeDiffBucket: 30240
+        documentRevisionIdentifier:
+        - '14359903202872275492'
+        - '10990247235883325858'
+        documentRevisionSequenceDelta: 1
+      - commandOperationEntries:
+        - commandIdentifierSameAsRevisionIdentifier: true
+          operations:
+          - addressIdentifier:
+            - '17461104398065878521'
+            - '18430044966993184651'
+            - '11478933406609783107'
+            - '11081912768428380332'
+            - '15799654946751512437'
+            - '15573252201647587220'
+            - '4344300610851705518'
+            - '17919043656391311295'
+            propertyId: 50
+            type: UpdateId
+        creationTimeDiffBucket: 40320
+        documentRevisionIdentifier:
+        - '13640125101490202800'
+        - '14861112621837615262'
+        documentRevisionSequenceDelta: 2
+      - commandOperationEntries:
+        - commandIdentifierSameAsRevisionIdentifier: true
+          operations:
+          - addressIdentifier:
+            - '17461104398065878521'
+            - '18430044966993184651'
+            - '11478933406609783107'
+            - '11081912768428380332'
+            - '15799654946751512437'
+            - '15573252201647587220'
+            - '4344300610851705518'
+            - '17919043656391311295'
+            propertyId: 50
+            type: UpdateId
+        creationTimeDiffBucket: 40391
+        documentRevisionIdentifier:
+        - '5424808066253677998'
+        - '17416451609684168333'
+        documentRevisionSequenceDelta: 3
+        fileFormatVersion:
+        - 26
+        - 0
+        - 0
+      - commandOperationEntries:
+        - commandIdentifierSameAsRevisionIdentifier: true
+          operations:
+          - addressIdentifier:
+            - '17461104398065878521'
+            - '18430044966993184651'
+            - '11478933406609783107'
+            - '11081912768428380332'
+            - '15799654946751512437'
+            - '15573252201647587220'
+            - '4344300610851705518'
+            - '17919043656391311295'
+            propertyId: 50
+            type: UpdateId
+        creationTimeDiffBucket: 43236
+        documentRevisionIdentifier:
+        - '9675710251874432776'
+        - '18191744107342290342'
+        documentRevisionSequenceDelta: 2
+        fileFormatVersion:
+        - 14
+        - 4
+        - 1
+      - commandOperationEntries:
+        - commandIdentifierSameAsRevisionIdentifier: true
+          operations:
+          - addressIdentifier:
+            - '17461104398065878521'
+            - '18430044966993184651'
+            - '11478933406609783107'
+            - '11081912768428380332'
+            - '15799654946751512437'
+            - '15573252201647587220'
+            - '4344300610851705518'
+            - '17919043656391311295'
+            propertyId: 50
+            type: UpdateId
+        creationTimeDiffBucket: 50485
+        documentRevisionIdentifier:
+        - '7296651804816698632'
+        - '16351510955486305166'
+        documentRevisionSequenceDelta: 2
+        fileFormatVersion:
+        - 26
+        - 0
+        - 0
+      largeArraySegment: {}
+      lastDocumentRevisionSequence: 261
+      lastDocumentRevisionSequenceBeforeSegment: 232
+      segmentFirstEntryCreationTime: 789501476.980965

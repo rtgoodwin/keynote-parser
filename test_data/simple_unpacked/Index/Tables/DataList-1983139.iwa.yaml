@@ -1,0 +1,16 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983139'
+      messageInfos:
+      - type: 6005
+        version:
+        - 3
+        - 2
+        - 10
+    objects:
+    - _pbtype: TST.TableDataList
+      isNewForBnc: true
+      listType: CONTROL_CELL_SPEC
+      nextListID: 1

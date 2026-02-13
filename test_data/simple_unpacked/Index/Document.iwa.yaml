@@ -1,0 +1,2581 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 3
+            - 1
+            - 17
+          type: Message
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4206'
+        - '2337827'
+        - '2337828'
+        - '4207'
+        - '4258'
+        - '4209'
+        - '4210'
+        type: 1
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.DocumentArchive
+      show:
+        identifier: '4210'
+      super:
+        calculationEngine:
+          identifier: '4207'
+        canUseHevc: false
+        collaborativeMediaCompatibilityUpgradeDidFail: false
+        customFormatList:
+          identifier: '4258'
+        documentLanguage: en
+        functionBrowserState:
+          identifier: '4209'
+        isContentSource: false
+        needsMediaCompatibilityUpgrade: false
+        super:
+          activityStream:
+            identifier: '2337828'
+          annotationAuthorStorage:
+            identifier: '4206'
+          collaborationOperationHistory:
+            identifier: '2337827'
+          creationLocaleIdentifier: en_US
+          formattingSymbols:
+            amSymbol: AM
+            calendar: gregorian
+            currencyCode: USD
+            currencyDecimalSeparator: .
+            currencyGroupingSeparator: ','
+            currencyPattern: "\xA4#,##0.00"
+            currencySymbols:
+            - code: AUD
+              symbol: A$
+            - code: BRL
+              symbol: R$
+            - code: CAD
+              symbol: CA$
+            - code: CNY
+              symbol: "CN\xA5"
+            - code: EUR
+              symbol: "\u20AC"
+            - code: GBP
+              symbol: "\xA3"
+            - code: HKD
+              symbol: HK$
+            - code: ILS
+              symbol: "\u20AA"
+            - code: INR
+              symbol: "\u20B9"
+            - code: JPY
+              symbol: "\xA5"
+            - code: KRW
+              symbol: "\u20A9"
+            - code: MXN
+              symbol: MX$
+            - code: NZD
+              symbol: NZ$
+            - code: PHP
+              symbol: "\u20B1"
+            - code: TWD
+              symbol: NT$
+            - code: USD
+              symbol: $
+            - code: VND
+              symbol: "\u20AB"
+            - code: XAF
+              symbol: FCFA
+            - code: XCD
+              symbol: EC$
+            - code: XOF
+              symbol: "F\u202FCFA"
+            - code: XPF
+              symbol: CFPF
+            - code: XXX
+              symbol: "\xA4"
+            decimalPattern: '#,##0.###'
+            decimalSeparator: .
+            eras:
+            - BC
+            - AD
+            exponentialSymbol: E
+            fullDatePattern: EEEE, MMMM d, y
+            fullTimePattern: "h:mm:ss\u202Fa zzzz"
+            groupingSeparator: ','
+            infinitySymbol: "+\u221E"
+            longDatePattern: MMMM d, y
+            longEras:
+            - Before Christ
+            - Anno Domini
+            longTimePattern: "h:mm:ss\u202Fa z"
+            mediumDatePattern: MMM d, y
+            mediumTimePattern: "h:mm:ss\u202Fa"
+            minusSign: '-'
+            months:
+            - January
+            - February
+            - March
+            - April
+            - May
+            - June
+            - July
+            - August
+            - September
+            - October
+            - November
+            - December
+            nanSymbol: NaN
+            numberingSystem: latn
+            perMilleSymbol: "\u2030"
+            percentPattern: '#,##0%'
+            percentSymbol: '%'
+            plusSign: +
+            pmSymbol: PM
+            quarters:
+            - 1st quarter
+            - 2nd quarter
+            - 3rd quarter
+            - 4th quarter
+            scientificPattern: '#E0'
+            shortDatePattern: M/d/yy
+            shortMonths:
+            - Jan
+            - Feb
+            - Mar
+            - Apr
+            - May
+            - Jun
+            - Jul
+            - Aug
+            - Sep
+            - Oct
+            - Nov
+            - Dec
+            shortQuarters:
+            - Q1
+            - Q2
+            - Q3
+            - Q4
+            shortTimePattern: "h:mm\u202Fa"
+            shortWeekdays:
+            - Sun
+            - Mon
+            - Tue
+            - Wed
+            - Thu
+            - Fri
+            - Sat
+            standaloneMonths:
+            - January
+            - February
+            - March
+            - April
+            - May
+            - June
+            - July
+            - August
+            - September
+            - October
+            - November
+            - December
+            standaloneQuarters:
+            - 1st quarter
+            - 2nd quarter
+            - 3rd quarter
+            - 4th quarter
+            standaloneShortMonths:
+            - Jan
+            - Feb
+            - Mar
+            - Apr
+            - May
+            - Jun
+            - Jul
+            - Aug
+            - Sep
+            - Oct
+            - Nov
+            - Dec
+            standaloneShortQuarters:
+            - Q1
+            - Q2
+            - Q3
+            - Q4
+            standaloneShortWeekdays:
+            - Sun
+            - Mon
+            - Tue
+            - Wed
+            - Thu
+            - Fri
+            - Sat
+            standaloneTinyMonths:
+            - J
+            - F
+            - M
+            - A
+            - M
+            - J
+            - J
+            - A
+            - S
+            - O
+            - N
+            - D
+            standaloneTinyWeekdays:
+            - S
+            - M
+            - T
+            - W
+            - T
+            - F
+            - S
+            standaloneWeekdays:
+            - Sunday
+            - Monday
+            - Tuesday
+            - Wednesday
+            - Thursday
+            - Friday
+            - Saturday
+            tinyMonths:
+            - J
+            - F
+            - M
+            - A
+            - M
+            - J
+            - J
+            - A
+            - S
+            - O
+            - N
+            - D
+            tinyWeekdays:
+            - S
+            - M
+            - T
+            - W
+            - T
+            - F
+            - S
+            version: '3038.10'
+            weekdays:
+            - Sunday
+            - Monday
+            - Tuesday
+            - Wednesday
+            - Thursday
+            - Friday
+            - Saturday
+          hasUserDefinedLocale: false
+          localeIdentifier: en_US
+          preventImageConversionOnOpen: true
+          shouldAllowLigaturesInMinimallyTrackedText: false
+          shouldMeasureNegativelyTrackedTextCorrectly: false
+          useOptimizedTextVerticalAlignment: false
+        templateIdentifier: CloudKit/9165051A-B8D5-47A9-867B-E0BCE4CE92DB
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4258'
+      messageInfos:
+      - type: 222
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSK.CustomFormatListArchive
+      customFormats:
+      - defaultFormat:
+          containsIntegerToken: true
+          customFormatString: "'TM and \xA9 'yyyy' Apple Inc. All rights reserved.'"
+          decimalWidth: 0
+          formatType: 272
+          fractionAccuracy: 4294967293
+          indexFromRightLastInteger: 0
+          isComplex: false
+          minIntegerWidth: 0
+          numHashDecimalDigits: 0
+          numNonspaceDecimalDigits: 0
+          numNonspaceIntegerDigits: 0
+          requiresFractionReplacement: false
+          scaleFactor: 1.0
+          showThousandsSeparator: false
+          totalNumDecimalDigits: 0
+          useAccountingStyle: false
+        formatType: 272
+        formatTypePreBnc: 272
+        name: Custom Format 5
+      - defaultFormat:
+          containsIntegerToken: false
+          customFormatString: '''Baseline'''
+          decimalWidth: 0
+          formatType: 270
+          fractionAccuracy: 4294967293
+          indexFromRightLastInteger: 9
+          isComplex: false
+          minIntegerWidth: 0
+          numHashDecimalDigits: 0
+          numNonspaceDecimalDigits: 0
+          numNonspaceIntegerDigits: 0
+          requiresFractionReplacement: false
+          scaleFactor: 1.0
+          showThousandsSeparator: false
+          totalNumDecimalDigits: 0
+          useAccountingStyle: false
+        formatType: 270
+        formatTypePreBnc: 270
+        name: Custom Format
+      uuids:
+      - lower: '15223418431460443149'
+        upper: '2245057101993561530'
+      - lower: '5353703986866393012'
+        upper: '7236709745857496734'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4209'
+      messageInfos:
+      - type: 601
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSA.FunctionBrowserStateArchive
+      currentFunction: 1
+      recentFunctions:
+      - 15
+      - 168
+      - 88
+      - 84
+      - 30
+      - 31
+      - 62
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4210'
+      messageInfos:
+      - objectReferences:
+        - '2265727'
+        - '2331635'
+        - '2272369'
+        - '2337709'
+        - '2265879'
+        - '2280542'
+        - '2313430'
+        - '2284668'
+        - '1984053'
+        - '4212'
+        - '3124'
+        type: 2
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.ShowArchive
+      automaticallyPlaysUponOpen: false
+      autoplayBuildDelay: 2.0
+      autoplayTransitionDelay: 5.0
+      idleTimerActive: false
+      idleTimerDelay: 900.0
+      loopPresentation: false
+      mode: kKNShowModeNormal
+      size:
+        height: 1080.0
+        width: 1920.0
+      slideTree:
+        slides:
+        - identifier: '2265727'
+        - identifier: '2331635'
+        - identifier: '2272369'
+        - identifier: '2337709'
+        - identifier: '2265879'
+        - identifier: '2280542'
+        - identifier: '2313430'
+        - identifier: '2284668'
+      soundtrack:
+        identifier: '3124'
+      stylesheet:
+        identifier: '4212'
+      theme:
+        identifier: '1984053'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2265727'
+      messageInfos:
+      - dataReferences:
+        - '23989'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '2265725'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCount: 0
+      buildEventCountCacheVersion: 2
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuilds: false
+      hasExplicitBuildsCacheVersion: 2
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '2265725'
+      templateSlideId:
+        lower: '16665654838356925842'
+        upper: '5340025254241118080'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '23989'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2331635'
+      messageInfos:
+      - dataReferences:
+        - '24946'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '2331633'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCount: 0
+      buildEventCountCacheVersion: 2
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuilds: false
+      hasExplicitBuildsCacheVersion: 2
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '2331633'
+      templateSlideId:
+        lower: '11621565376177522863'
+        upper: '17665530031441104046'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '24946'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2272369'
+      messageInfos:
+      - dataReferences:
+        - '24947'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '2272367'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCount: 0
+      buildEventCountCacheVersion: 2
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuilds: false
+      hasExplicitBuildsCacheVersion: 2
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '2272367'
+      templateSlideId:
+        lower: '11621565376177522863'
+        upper: '17665530031441104046'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '24947'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337709'
+      messageInfos:
+      - dataReferences:
+        - '24926'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '2337665'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuilds: false
+      hasExplicitBuildsCacheVersion: 2
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '2337665'
+      templateSlideId:
+        lower: '14935485960689527084'
+        upper: '14659556091443866280'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '24926'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2265879'
+      messageInfos:
+      - dataReferences:
+        - '24590'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '2265876'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCount: 0
+      buildEventCountCacheVersion: 2
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuilds: false
+      hasExplicitBuildsCacheVersion: 2
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '2265876'
+      templateSlideId:
+        lower: '11621565376177522863'
+        upper: '17665530031441104046'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '24590'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2280542'
+      messageInfos:
+      - dataReferences:
+        - '24591'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '2280540'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCount: 0
+      buildEventCountCacheVersion: 2
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuilds: false
+      hasExplicitBuildsCacheVersion: 2
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '2280540'
+      templateSlideId:
+        lower: '11621565376177522863'
+        upper: '17665530031441104046'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '24591'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2313430'
+      messageInfos:
+      - dataReferences:
+        - '24924'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '2313428'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCount: 0
+      buildEventCountCacheVersion: 2
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuilds: false
+      hasExplicitBuildsCacheVersion: 2
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '2313428'
+      templateSlideId:
+        lower: '11621565376177522863'
+        upper: '17665530031441104046'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '24924'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2284668'
+      messageInfos:
+      - dataReferences:
+        - '24722'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '2284667'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCount: 0
+      buildEventCountCacheVersion: 2
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuilds: false
+      hasExplicitBuildsCacheVersion: 2
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '2284667'
+      templateSlideId:
+        lower: '11621565376177522863'
+        upper: '17665530031441104046'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '24722'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1984053'
+      messageInfos:
+      - dataReferences:
+        - '16'
+        - '16'
+        - '16'
+        - '16'
+        - '16'
+        - '16'
+        fieldInfos:
+        - path:
+            path:
+            - 9
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '1983737'
+        - '1983781'
+        - '1983633'
+        - '1983609'
+        - '1984214'
+        - '1983852'
+        - '1983218'
+        - '1983780'
+        - '1983694'
+        - '1984551'
+        - '1983447'
+        - '1983728'
+        - '1984102'
+        - '1996665'
+        - '1984186'
+        - '1983715'
+        - '1983998'
+        - '1984216'
+        - '1984536'
+        - '1983610'
+        - '1983799'
+        - '1984202'
+        - '1984427'
+        - '1983197'
+        - '1984395'
+        - '1983298'
+        - '1984399'
+        - '1983769'
+        - '1983312'
+        - '1984519'
+        - '1984045'
+        - '1984268'
+        - '1983310'
+        - '1983567'
+        - '1983664'
+        - '1984084'
+        - '1983754'
+        - '1984368'
+        - '1984026'
+        - '1983302'
+        - '1984199'
+        - '1984323'
+        - '1983794'
+        - '1983711'
+        - '1983922'
+        - '1983415'
+        - '1983986'
+        - '1984220'
+        - '1983613'
+        - '1983295'
+        - '1983492'
+        - '1984315'
+        - '1984126'
+        - '1983901'
+        - '1983570'
+        - '1983746'
+        - '1983652'
+        - '1983745'
+        - '1983300'
+        - '1983600'
+        - '1983588'
+        - '1983278'
+        - '1984388'
+        - '1984286'
+        - '1984375'
+        - '1983991'
+        - '1983159'
+        - '2028377'
+        - '2028378'
+        - '2028379'
+        - '2028380'
+        - '2028381'
+        - '2028382'
+        - '2078698'
+        - '2261602'
+        - '2031795'
+        - '2031796'
+        - '2265785'
+        - '1983210'
+        - '1983371'
+        - '1983566'
+        - '1983332'
+        - '1983465'
+        - '1984114'
+        - '1983224'
+        - '1984055'
+        - '1984490'
+        - '2265825'
+        - '2265786'
+        - '2265787'
+        - '2265788'
+        - '2265789'
+        - '2265790'
+        - '2265791'
+        - '2265792'
+        - '2265793'
+        - '2265794'
+        - '2265795'
+        - '2265796'
+        - '2265797'
+        - '2265798'
+        - '2265799'
+        - '2265800'
+        - '2265801'
+        - '2265802'
+        - '2265803'
+        type: 10
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.ThemeArchive
+      defaultTemplateSlideNode:
+        identifier: '1983371'
+      defaultTemplateSlideNodeIsOurBestGuess: false
+      defaultTemplateSlideNodeReference:
+        identifier: '1983371'
+      liveVideoSourceCollection:
+        identifier: '2265825'
+      motionBackgroundStylePresets:
+      - identifier: '2265786'
+      - identifier: '2265787'
+      - identifier: '2265788'
+      - identifier: '2265789'
+      - identifier: '2265790'
+      - identifier: '2265791'
+      - identifier: '2265792'
+      - identifier: '2265793'
+      - identifier: '2265794'
+      - identifier: '2265795'
+      - identifier: '2265796'
+      - identifier: '2265797'
+      - identifier: '2265798'
+      - identifier: '2265799'
+      - identifier: '2265800'
+      - identifier: '2265801'
+      - identifier: '2265802'
+      - identifier: '2265803'
+      super:
+        '[TSA.ThemePresetsArchive.extension]':
+          captionStylePresets:
+          - identifier: '2031795'
+          - identifier: '2031796'
+          svgImportStylePresets:
+          - identifier: '2265785'
+        '[TSCH.ChartPresetsArchive.extension]':
+          chartPresets:
+          - identifier: '2261602'
+        '[TSD.ThemePresetsArchive.extension]':
+          drawingLineStylePresets:
+          - identifier: '1983737'
+          gradientFillPresets:
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.6144771
+                  g: 0.5747028
+                  model: rgb
+                  r: 0.52823824
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.46799427
+                  g: 0.43997973
+                  model: rgb
+                  r: 0.37726647
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.7568628
+                  g: 0.5921569
+                  model: rgb
+                  r: 0.32941177
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.5019608
+                  g: 0.38823533
+                  model: rgb
+                  r: 0.21568629
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.47450984
+                  g: 0.6745098
+                  model: rgb
+                  r: 0.3254902
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.21176472
+                  g: 0.40000004
+                  model: rgb
+                  r: 0.15294118
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.3647059
+                  g: 0.76470596
+                  model: rgb
+                  r: 0.9921569
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.18039216
+                  g: 0.5137255
+                  model: rgb
+                  r: 0.7490196
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.36078432
+                  g: 0.5921569
+                  model: rgb
+                  r: 0.9803922
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.18039216
+                  g: 0.34117648
+                  model: rgb
+                  r: 0.7490196
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.41176474
+                  g: 0.36862746
+                  model: rgb
+                  r: 0.89019614
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.20784315
+                  g: 0.13725491
+                  model: rgb
+                  r: 0.6
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          imageFillPresets:
+          - image:
+              fillsize:
+                height: 300.0
+                width: 300.0
+              imagedata:
+                identifier: '16'
+              interpretsUntaggedImageDataAsGeneric: false
+              referencecolor:
+                a: 1.0
+                b: 0.5137255
+                g: 0.5137255
+                model: rgb
+                r: 0.5137255
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.5
+                b: 0.65882355
+                g: 0.65882355
+                model: rgb
+                r: 0.65882355
+                rgbspace: srgb
+          - image:
+              fillsize:
+                height: 300.0
+                width: 300.0
+              imagedata:
+                identifier: '16'
+              interpretsUntaggedImageDataAsGeneric: false
+              referencecolor:
+                a: 1.0
+                b: 0.56078434
+                g: 0.47843137
+                model: rgb
+                r: 0.34901962
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.5
+                b: 0.75617975
+                g: 0.5919662
+                model: rgb
+                r: 0.32779664
+                rgbspace: srgb
+          - image:
+              fillsize:
+                height: 300.0
+                width: 300.0
+              imagedata:
+                identifier: '16'
+              interpretsUntaggedImageDataAsGeneric: false
+              referencecolor:
+                a: 1.0
+                b: 0.42352942
+                g: 0.52156866
+                model: rgb
+                r: 0.34901962
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.5
+                b: 0.47450984
+                g: 0.6745098
+                model: rgb
+                r: 0.3254902
+                rgbspace: srgb
+          - image:
+              fillsize:
+                height: 300.0
+                width: 300.0
+              imagedata:
+                identifier: '16'
+              interpretsUntaggedImageDataAsGeneric: false
+              referencecolor:
+                a: 1.0
+                b: 0.36862746
+                g: 0.5686275
+                model: rgb
+                r: 0.68235296
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.5
+                b: 0.3647059
+                g: 0.76470596
+                model: rgb
+                r: 0.9921569
+                rgbspace: srgb
+          - image:
+              fillsize:
+                height: 300.0
+                width: 300.0
+              imagedata:
+                identifier: '16'
+              interpretsUntaggedImageDataAsGeneric: false
+              referencecolor:
+                a: 1.0
+                b: 0.3647059
+                g: 0.48235294
+                model: rgb
+                r: 0.6745098
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.5
+                b: 0.36078432
+                g: 0.5921569
+                model: rgb
+                r: 0.9803922
+                rgbspace: srgb
+          - image:
+              fillsize:
+                height: 300.0
+                width: 300.0
+              imagedata:
+                identifier: '16'
+              interpretsUntaggedImageDataAsGeneric: false
+              referencecolor:
+                a: 1.0
+                b: 0.39215687
+                g: 0.36862746
+                model: rgb
+                r: 0.6313726
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.5
+                b: 0.41176474
+                g: 0.36862746
+                model: rgb
+                r: 0.89019614
+                rgbspace: srgb
+          imageStylePresets:
+          - identifier: '1984186'
+          - identifier: '1983715'
+          - identifier: '1983998'
+          - identifier: '1984216'
+          - identifier: '1984536'
+          - identifier: '1983610'
+          lineStylePresets:
+          - identifier: '1983781'
+          - identifier: '1983633'
+          - identifier: '1983609'
+          - identifier: '1984214'
+          - identifier: '1983852'
+          - identifier: '1983218'
+          movieStylePresets:
+          - identifier: '1983799'
+          - identifier: '1984202'
+          - identifier: '1984427'
+          - identifier: '1983197'
+          - identifier: '1984395'
+          - identifier: '1983298'
+          shadowPresets:
+          - angle: 90.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            isEnabled: true
+            offset: 2.0
+            opacity: 0.5
+            radius: 5
+            type: TSDDropShadow
+          - angle: 45.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            isEnabled: true
+            offset: 5.0
+            opacity: 0.5
+            radius: 4
+            type: TSDDropShadow
+          - angle: 90.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            isEnabled: true
+            offset: 8.0
+            opacity: 0.5
+            radius: 10
+            type: TSDDropShadow
+          - angle: 45.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            isEnabled: true
+            offset: 0.0
+            opacity: 0.75
+            radius: 10
+            type: TSDDropShadow
+          - angle: 90.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            curvedShadow:
+              curve: -0.12309546
+            isEnabled: true
+            offset: 0.665777
+            opacity: 1.0
+            radius: 15
+            type: TSDCurvedShadow
+          - angle: 90.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            curvedShadow:
+              curve: 0.16487873
+            isEnabled: true
+            offset: 1.0
+            opacity: 0.75
+            radius: 15
+            type: TSDCurvedShadow
+          - angle: 0.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            contactShadow:
+              height: 0.17364818
+            isEnabled: true
+            offset: 0.0
+            opacity: 0.75
+            radius: 28
+            type: TSDContactShadow
+          - angle: 0.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            contactShadow:
+              height: 0.25
+            isEnabled: true
+            offset: 9.41875
+            opacity: 0.75
+            radius: 30
+            type: TSDContactShadow
+          shapeStylePresets:
+          - identifier: '1983780'
+          - identifier: '1983694'
+          - identifier: '1984551'
+          - identifier: '1983447'
+          - identifier: '1983728'
+          - identifier: '1984102'
+          textboxStylePresets:
+          - identifier: '1996665'
+        '[TST.ThemePresetsArchive.extension]':
+          tableStylePresets:
+          - identifier: '2078698'
+        '[TSWP.ThemePresetsArchive.extension]':
+          characterStylePresets:
+          - identifier: '1984084'
+          - identifier: '1983754'
+          - identifier: '1984368'
+          - identifier: '1984026'
+          - identifier: '1983302'
+          - identifier: '1984199'
+          dropcapStylePresets:
+          - identifier: '2028377'
+          - identifier: '2028378'
+          - identifier: '2028379'
+          - identifier: '2028380'
+          - identifier: '2028381'
+          - identifier: '2028382'
+          listStylePresets:
+          - identifier: '1984399'
+          - identifier: '1983769'
+          - identifier: '1983312'
+          - identifier: '1984519'
+          - identifier: '1984045'
+          - identifier: '1984268'
+          - identifier: '1983310'
+          - identifier: '1983567'
+          - identifier: '1983664'
+          paragraphStylePresets:
+          - identifier: '1984323'
+          - identifier: '1983794'
+          - identifier: '1983711'
+          - identifier: '1983922'
+          - identifier: '1983415'
+          - identifier: '1983986'
+          - identifier: '1984220'
+          - identifier: '1983613'
+          - identifier: '1983295'
+          - identifier: '1983492'
+          - identifier: '1984315'
+          - identifier: '1984126'
+          - identifier: '1983901'
+          - identifier: '1983570'
+          - identifier: '1983746'
+          - identifier: '1983652'
+          - identifier: '1983745'
+          - identifier: '1983300'
+          - identifier: '1983600'
+          - identifier: '1983588'
+          - identifier: '1983278'
+          - identifier: '1984388'
+          - identifier: '1984286'
+          - identifier: '1984375'
+          - identifier: '1983991'
+          - identifier: '1983159'
+        colorPresets:
+        - a: 1.0
+          b: 0.27058825
+          g: 0.65882355
+          model: rgb
+          r: 0.90196085
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.18039216
+          g: 0.5137255
+          model: rgb
+          r: 0.7490196
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.36078432
+          g: 0.5921569
+          model: rgb
+          r: 0.9803922
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.0
+          g: 0.0
+          model: rgb
+          r: 0.0
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.99999994
+          g: 0.99999994
+          model: rgb
+          r: 0.9999966
+          rgbspace: srgb
+        - a: 0.0
+          b: 0.0
+          g: 0.0
+          model: rgb
+          r: 0.0
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.6144771
+          g: 0.5747028
+          model: rgb
+          r: 0.52823824
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.65882355
+          g: 0.65882355
+          model: rgb
+          r: 0.65882355
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.7568628
+          g: 0.5921569
+          model: rgb
+          r: 0.32941177
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.47450984
+          g: 0.6745098
+          model: rgb
+          r: 0.3254902
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.8701463
+          g: 0.85370886
+          model: rgb
+          r: 0.8201338
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.91372555
+          g: 0.91372555
+          model: rgb
+          r: 0.91372555
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.93725497
+          g: 0.8980393
+          model: rgb
+          r: 0.8313726
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.86666673
+          g: 0.9176471
+          model: rgb
+          r: 0.8313726
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.7913917
+          g: 0.7372455
+          model: rgb
+          r: 0.6404415
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.82745105
+          g: 0.82745105
+          model: rgb
+          r: 0.82745105
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.8745099
+          g: 0.79215693
+          model: rgb
+          r: 0.6627451
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.7372549
+          g: 0.8352942
+          model: rgb
+          r: 0.6627451
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.6890365
+          g: 0.6430535
+          model: rgb
+          r: 0.55709606
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.74509805
+          g: 0.74509805
+          model: rgb
+          r: 0.74509805
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.8196079
+          g: 0.69411767
+          model: rgb
+          r: 0.49803925
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.60784316
+          g: 0.7568628
+          model: rgb
+          r: 0.49411768
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.5028702
+          g: 0.47583383
+          model: rgb
+          r: 0.43510303
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.54901963
+          g: 0.54901963
+          model: rgb
+          r: 0.54901963
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.6509804
+          g: 0.50980395
+          model: rgb
+          r: 0.2784314
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.32156864
+          g: 0.54901963
+          model: rgb
+          r: 0.227451
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.46799427
+          g: 0.43997973
+          model: rgb
+          r: 0.37726647
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.40000004
+          g: 0.40000004
+          model: rgb
+          r: 0.40000004
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.5019608
+          g: 0.38823533
+          model: rgb
+          r: 0.21568629
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.21176472
+          g: 0.40000004
+          model: rgb
+          r: 0.15294118
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.3647059
+          g: 0.76470596
+          model: rgb
+          r: 0.9921569
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.83921576
+          g: 0.94117653
+          model: rgb
+          r: 0.9960785
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.68235296
+          g: 0.87843144
+          model: rgb
+          r: 0.9960785
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.5254902
+          g: 0.8235295
+          model: rgb
+          r: 0.9960785
+          rgbspace: srgb
+        documentStylesheet:
+          identifier: '4212'
+        themeIdentifier: White
+      templates:
+      - identifier: '1983210'
+      - identifier: '1983371'
+      - identifier: '1983566'
+      - identifier: '1983332'
+      - identifier: '1983465'
+      - identifier: '1984114'
+      - identifier: '1983224'
+      - identifier: '1984055'
+      - identifier: '1984490'
+      uuid: 1C3F963C-0ED1-4C8B-937C-506665601381
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2078698'
+      messageInfos:
+      - objectReferences:
+        - '2339371'
+        type: 6008
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.TableStylePresetArchive
+      styleNetwork:
+        identifier: '2339371'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2339371'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 35
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 34
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 33
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 27
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 25
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 24
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 23
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 32
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 31
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 30
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 29
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 28
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 17
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 16
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 15
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 14
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 13
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 22
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 21
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 20
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 19
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 18
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '2078701'
+        - '1983800'
+        - '1984228'
+        - '1983721'
+        - '2078702'
+        - '1983768'
+        - '1983866'
+        - '1983464'
+        - '1983592'
+        - '1983205'
+        - '1984297'
+        - '2078703'
+        - '2078704'
+        - '2078705'
+        - '2078706'
+        - '2078707'
+        - '2078708'
+        - '2078709'
+        - '2078710'
+        - '2078711'
+        - '2078712'
+        - '2078713'
+        - '2078714'
+        - '2078715'
+        - '2078716'
+        - '2078717'
+        - '2265782'
+        - '2265783'
+        - '2265784'
+        type: 6247
+        version:
+        - 2
+        - 4
+        - 0
+      - objectReferences:
+        - '2078701'
+        - '1983800'
+        - '1984228'
+        - '1983721'
+        - '2078702'
+        - '1983768'
+        - '1983866'
+        - '1983464'
+        - '1983592'
+        - '1983205'
+        - '1984297'
+        type: 6247
+        version:
+        - 2
+        - 0
+        - 0
+    objects:
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '2078702'
+      bodyTextStyle:
+        identifier: '1983592'
+      categoryLevel1Style:
+        identifier: '2078703'
+      categoryLevel1TextStyle:
+        identifier: '1983866'
+      categoryLevel2Style:
+        identifier: '2078704'
+      categoryLevel2TextStyle:
+        identifier: '1983866'
+      categoryLevel3Style:
+        identifier: '2078705'
+      categoryLevel3TextStyle:
+        identifier: '1983866'
+      categoryLevel4Style:
+        identifier: '2078706'
+      categoryLevel4TextStyle:
+        identifier: '1983866'
+      categoryLevel5Style:
+        identifier: '2078707'
+      categoryLevel5TextStyle:
+        identifier: '1983866'
+      footerRowStyle:
+        identifier: '1983721'
+      footerRowTextStyle:
+        identifier: '1983464'
+      headerColumnStyle:
+        identifier: '1984228'
+      headerColumnTextStyle:
+        identifier: '1983866'
+      headerRowStyle:
+        identifier: '1983800'
+      headerRowTextStyle:
+        identifier: '1983768'
+      labelLevel1Style:
+        identifier: '2078708'
+      labelLevel1TextStyle:
+        identifier: '2078713'
+      labelLevel2Style:
+        identifier: '2078709'
+      labelLevel2TextStyle:
+        identifier: '2078714'
+      labelLevel3Style:
+        identifier: '2078710'
+      labelLevel3TextStyle:
+        identifier: '2078715'
+      labelLevel4Style:
+        identifier: '2078711'
+      labelLevel4TextStyle:
+        identifier: '2078716'
+      labelLevel5Style:
+        identifier: '2078712'
+      labelLevel5TextStyle:
+        identifier: '2078717'
+      pivotBodySummaryColumnStyle:
+        identifier: '2265783'
+      pivotBodySummaryRowStyle:
+        identifier: '2265782'
+      pivotHeaderColumnSummaryStyle:
+        identifier: '2265784'
+      presetId: 27
+      tableNameShapeStyle:
+        identifier: '1984297'
+      tableNameStyle:
+        identifier: '1983205'
+      tableStyle:
+        identifier: '2078701'
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '2078702'
+      bodyTextStyle:
+        identifier: '1983592'
+      footerRowStyle:
+        identifier: '1983721'
+      footerRowTextStyle:
+        identifier: '1983464'
+      headerColumnStyle:
+        identifier: '1984228'
+      headerColumnTextStyle:
+        identifier: '1983866'
+      headerRowStyle:
+        identifier: '1983800'
+      headerRowTextStyle:
+        identifier: '1983768'
+      presetId: 27
+      tableNameShapeStyle:
+        identifier: '1984297'
+      tableNameStyle:
+        identifier: '1983205'
+      tableStyle:
+        identifier: '2078701'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2261602'
+      messageInfos:
+      - objectReferences:
+        - '2261741'
+        - '2262010'
+        - '2261776'
+        - '2261668'
+        - '2261686'
+        - '2262001'
+        - '2261793'
+        - '2261758'
+        - '2261614'
+        - '2262050'
+        - '2262156'
+        - '2261783'
+        - '2262044'
+        - '2262155'
+        - '2262077'
+        - '2262119'
+        - '2261865'
+        - '2261818'
+        - '2262096'
+        - '2261824'
+        - '2261837'
+        - '2261858'
+        - '2261873'
+        - '2261894'
+        - '2261918'
+        - '2261937'
+        - '2261950'
+        - '2261970'
+        - '2261987'
+        - '2262004'
+        - '2262025'
+        - '2262053'
+        - '2262069'
+        - '2262091'
+        - '2262110'
+        - '2262130'
+        - '2262149'
+        - '2262172'
+        - '2261624'
+        - '2261644'
+        - '2261662'
+        - '2261684'
+        - '2261701'
+        - '2261715'
+        - '2261780'
+        - '2262165'
+        - '2262143'
+        - '2261799'
+        - '2261675'
+        - '2261615'
+        - '2261764'
+        - '2261890'
+        - '2262124'
+        - '2261898'
+        - '2261947'
+        - '2261742'
+        - '2261911'
+        - '2261656'
+        - '2261871'
+        - '2261755'
+        - '2261808'
+        - '2261815'
+        - '2261770'
+        - '2261790'
+        - '2261843'
+        - '2261714'
+        - '2261637'
+        - '2261827'
+        - '2261862'
+        - '2261881'
+        - '2261923'
+        - '2261941'
+        - '2261955'
+        - '2261978'
+        - '2261696'
+        - '2261932'
+        - '2261727'
+        - '2262013'
+        - '2261992'
+        - '2262031'
+        - '2261963'
+        - '2262058'
+        - '2262074'
+        - '2262094'
+        - '2262117'
+        - '2262133'
+        - '2261922'
+        - '2261887'
+        - '2261940'
+        - '2261798'
+        - '2261867'
+        - '2261929'
+        - '2261908'
+        - '2261812'
+        type: 5020
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - '[TSCH.preset_reference_line_styles]':
+        referenceLineStyles:
+        - identifier: '2261812'
+      _pbtype: TSCH.ChartStylePreset
+      categoryAxisStyles:
+      - identifier: '2261686'
+      chartStyle:
+        identifier: '2261741'
+      legendStyle:
+        identifier: '2262010'
+      paragraphStyles:
+      - identifier: '2262155'
+      - identifier: '2262077'
+      - identifier: '2262119'
+      - identifier: '2261865'
+      - identifier: '2261818'
+      - identifier: '2262096'
+      - identifier: '2261824'
+      - identifier: '2261837'
+      - identifier: '2261858'
+      - identifier: '2261873'
+      - identifier: '2261894'
+      - identifier: '2261918'
+      - identifier: '2261937'
+      - identifier: '2261950'
+      - identifier: '2261970'
+      - identifier: '2261987'
+      - identifier: '2262004'
+      - identifier: '2262025'
+      - identifier: '2262053'
+      - identifier: '2262069'
+      - identifier: '2262091'
+      - identifier: '2262110'
+      - identifier: '2262130'
+      - identifier: '2262149'
+      - identifier: '2262172'
+      - identifier: '2261624'
+      - identifier: '2261644'
+      - identifier: '2261662'
+      - identifier: '2261684'
+      - identifier: '2261701'
+      - identifier: '2261715'
+      - identifier: '2261780'
+      - identifier: '2262165'
+      - identifier: '2262143'
+      - identifier: '2261799'
+      - identifier: '2261675'
+      - identifier: '2261615'
+      - identifier: '2261764'
+      - identifier: '2261890'
+      - identifier: '2262124'
+      - identifier: '2261898'
+      - identifier: '2261947'
+      - identifier: '2261742'
+      - identifier: '2261911'
+      - identifier: '2261656'
+      - identifier: '2261871'
+      - identifier: '2261755'
+      - identifier: '2261808'
+      - identifier: '2261815'
+      - identifier: '2261770'
+      - identifier: '2261790'
+      - identifier: '2261843'
+      - identifier: '2261714'
+      - identifier: '2261637'
+      - identifier: '2261827'
+      - identifier: '2261862'
+      - identifier: '2261881'
+      - identifier: '2261923'
+      - identifier: '2261941'
+      - identifier: '2261955'
+      - identifier: '2261978'
+      - identifier: '2261696'
+      - identifier: '2261932'
+      - identifier: '2261727'
+      - identifier: '2262013'
+      - identifier: '2261992'
+      - identifier: '2262031'
+      - identifier: '2261963'
+      - identifier: '2262058'
+      - identifier: '2262074'
+      - identifier: '2262094'
+      - identifier: '2262117'
+      - identifier: '2262133'
+      - identifier: '2261922'
+      - identifier: '2261887'
+      - identifier: '2261940'
+      - identifier: '2261798'
+      - identifier: '2261867'
+      - identifier: '2261929'
+      - identifier: '2261908'
+      seriesStyles:
+      - identifier: '2262001'
+      - identifier: '2261793'
+      - identifier: '2261758'
+      - identifier: '2261614'
+      - identifier: '2262050'
+      - identifier: '2262156'
+      - identifier: '2261783'
+      - identifier: '2262044'
+      uuid: 9V9+4jluTIm5chXBaEsGIA==
+      valueAxisStyles:
+      - identifier: '2261776'
+      - identifier: '2261668'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983210'
+      messageInfos:
+      - dataReferences:
+        - '22774'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '1983129'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuildsCacheVersion: 4294967295
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '1983129'
+      templateSlideId:
+        lower: '16665654838356925842'
+        upper: '5340025254241118080'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '22774'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983371'
+      messageInfos:
+      - dataReferences:
+        - '23724'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '1983130'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuildsCacheVersion: 4294967295
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '1983130'
+      templateSlideId:
+        lower: '13207790131979574485'
+        upper: '16269678499398717851'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '23724'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983566'
+      messageInfos:
+      - dataReferences:
+        - '22010'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '1983126'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuildsCacheVersion: 4294967295
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '1983126'
+      templateSlideId:
+        lower: '7007773499075489590'
+        upper: '1325727205309169855'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '22010'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983332'
+      messageInfos:
+      - dataReferences:
+        - '24589'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '1983125'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuildsCacheVersion: 4294967295
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '1983125'
+      templateSlideId:
+        lower: '11621565376177522863'
+        upper: '17665530031441104046'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '24589'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983465'
+      messageInfos:
+      - dataReferences:
+        - '22776'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '1983123'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuildsCacheVersion: 4294967295
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '1983123'
+      templateSlideId:
+        lower: '14935485960689527084'
+        upper: '14659556091443866280'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '22776'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1984114'
+      messageInfos:
+      - dataReferences:
+        - '23808'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '1983128'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuildsCacheVersion: 4294967295
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '1983128'
+      templateSlideId:
+        lower: '2903855744094560362'
+        upper: '11813679356462179714'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '23808'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983224'
+      messageInfos:
+      - dataReferences:
+        - '23796'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '1983127'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuildsCacheVersion: 4294967295
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '1983127'
+      templateSlideId:
+        lower: '14934016000746596102'
+        upper: '9476251954260269499'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '23796'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1984055'
+      messageInfos:
+      - dataReferences:
+        - '23799'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '1983122'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuildsCacheVersion: 4294967295
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '1983122'
+      templateSlideId:
+        lower: '6145302741793137848'
+        upper: '1753095935302501032'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '23799'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1984490'
+      messageInfos:
+      - dataReferences:
+        - '24948'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '1983121'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuildsCacheVersion: 4294967295
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '1983121'
+      templateSlideId:
+        lower: '15799654946751512437'
+        upper: '15573252201647587220'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '24948'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2265825'
+      messageInfos:
+      - objectReferences:
+        - '2265826'
+        type: 185
+        version:
+        - 11
+        - 2
+        - 4
+    objects:
+    - _pbtype: KN.LiveVideoSourceCollection
+      defaultSource:
+        identifier: '2265826'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2265826'
+      messageInfos:
+      - type: 184
+        version:
+        - 11
+        - 2
+        - 4
+    objects:
+    - _pbtype: KN.LiveVideoSource
+      collaborationCommandUsageState:
+        hasMultipleCollaborationCommandUsageTokens: false
+      isDefaultSource: true
+      name: Default Camera
+      symbolImageIdentifier: 0
+      symbolTintColorIdentifier: 0
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '3124'
+      messageInfos:
+      - type: 21
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.Soundtrack
+      mode: kKNSoundtrackModePlayOnce
+      volume: 1.0

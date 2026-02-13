@@ -1,0 +1,24 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983152'
+      messageInfos:
+      - type: 6005
+        version:
+        - 3
+        - 2
+        - 10
+    objects:
+    - _pbtype: TST.TableDataList
+      entries:
+      - format:
+          customUid:
+            lower: '15223418431460443149'
+            upper: '2245057101993561530'
+          formatType: 272
+        key: 1
+        refcount: 1
+      isNewForBnc: true
+      listType: FORMAT
+      nextListID: 2
