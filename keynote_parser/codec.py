@@ -6,6 +6,13 @@ from functools import partial
 
 import snappy
 import yaml
+
+# LZFSE support for newer iWork files (bvxn header)
+try:
+    import liblzfse
+    HAS_LZFSE = True
+except ImportError:
+    HAS_LZFSE = False
 from google.protobuf.internal.decoder import _DecodeVarint32
 from google.protobuf.internal.encoder import _VarintBytes
 from google.protobuf.json_format import MessageToDict, ParseDict
@@ -89,6 +96,17 @@ class IWACompressedChunk(object):
 
     @classmethod
     def _decompress_all(cls, data):
+        # Check for LZFSE compression (bvxn header) - newer iWork files
+        if data[:4] == b'bvxn':
+            if not HAS_LZFSE:
+                raise ImportError(
+                    "LZFSE-compressed file detected but liblzfse not installed. "
+                    "Install with: pip install pyliblzfse"
+                )
+            yield liblzfse.decompress(data)
+            return
+
+        # Standard Snappy compression (0x00 header chunks)
         while data:
             header = data[:4]
 
