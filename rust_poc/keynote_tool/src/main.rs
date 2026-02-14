@@ -505,6 +505,209 @@ struct ShapeRecord {
     style_id: Option<String>,
 }
 
+
+// Native get_bounds implementation
+#[derive(Debug, Serialize)]
+struct BoundsEntry {
+    id: String,
+    #[serde(rename = "type")]
+    obj_type: String,
+    x: Option<f64>,
+    y: Option<f64>,
+    width: Option<f64>,
+    height: Option<f64>,
+}
+
+fn find_slide_yaml(unpacked_dir: &Path) -> Result<PathBuf> {
+    let index_dir = unpacked_dir.join("Index");
+    if !index_dir.exists() {
+        bail!("Missing Index directory: {}", index_dir.display());
+    }
+    
+    let mut slides: Vec<PathBuf> = std::fs::read_dir(&index_dir)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| p.file_name()
+            .and_then(|n| n.to_str())
+            .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
+            .unwrap_or(false))
+        .collect();
+    
+    slides.sort();
+    slides.into_iter().next()
+        .ok_or_else(|| anyhow::anyhow!("No slide files found in {}", index_dir.display()))
+}
+
+fn extract_geometry(obj: &Value) -> (Option<f64>, Option<f64>, Option<f64>, Option<f64>) {
+    // Try various paths to find geometry
+    let paths: &[&[&str]] = &[
+        &["super", "super", "super", "geometry"],
+        &["super", "super", "geometry"],
+        &["super", "geometry"],
+        &["geometry"],
+    ];
+    
+    for path in paths {
+        let mut current = obj;
+        let mut found = true;
+        for &key in *path {
+            if let Some(next) = current.get(key) {
+                current = next;
+            } else {
+                found = false;
+                break;
+            }
+        }
+        
+        if found {
+            if let (Some(pos), Some(size)) = (current.get("position"), current.get("size")) {
+                let x = pos.get("x").and_then(|v| v.as_f64());
+                let y = pos.get("y").and_then(|v| v.as_f64());
+                let w = size.get("width").and_then(|v| v.as_f64());
+                let h = size.get("height").and_then(|v| v.as_f64());
+                if x.is_some() || y.is_some() {
+                    return (x, y, w, h);
+                }
+            }
+        }
+    }
+    (None, None, None, None)
+}
+
+fn classify_drawable(obj: &Value) -> &'static str {
+    let pbtype = obj.get("_pbtype")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    
+    if pbtype.contains("ImageArchive") || pbtype.contains("MovieArchive") {
+        return "image";
+    }
+    if pbtype == "TSWP.ShapeInfoArchive" {
+        if obj.get("isTextBox").and_then(|v| v.as_bool()).unwrap_or(false) {
+            return "text";
+        }
+        return "shape";
+    }
+    if pbtype == "KN.PlaceholderArchive" {
+        if obj.get("super")
+            .and_then(|s| s.get("isTextBox"))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false) {
+            return "text";
+        }
+        return "shape";
+    }
+    "shape"
+}
+
+fn native_get_bounds(unpacked_dir: &Path) -> Result<Vec<BoundsEntry>> {
+    let slide_path = find_slide_yaml(unpacked_dir)?;
+    let slide_content = std::fs::read_to_string(&slide_path)?;
+    let slide_data: Value = serde_yaml::from_str(&slide_content)?;
+    
+    // Build archive index from all YAML files
+    let mut archive_index: HashMap<String, Value> = HashMap::new();
+    let index_dir = unpacked_dir.join("Index");
+    
+    for entry in std::fs::read_dir(&index_dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
+            continue;
+        }
+        
+        let content = std::fs::read_to_string(&path)?;
+        let data: Value = serde_yaml::from_str(&content).unwrap_or(Value::Null);
+        
+        if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
+            for chunk in chunks {
+                if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                    for archive in archives {
+                        if let Some(id) = archive.get("header")
+                            .and_then(|h| h.get("identifier"))
+                            .and_then(|i| i.as_str().or_else(|| i.as_i64().map(|n| "").or(Some("")))) 
+                        {
+                            let id_str = archive.get("header")
+                                .and_then(|h| h.get("identifier"))
+                                .map(|i| match i {
+                                    Value::Number(n) => n.to_string(),
+                                    Value::String(s) => s.clone(),
+                                    _ => String::new(),
+                                })
+                                .unwrap_or_default();
+                            
+                            if !id_str.is_empty() {
+                                if let Some(objs) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                                    if let Some(first_obj) = objs.first() {
+                                        archive_index.insert(id_str, first_obj.clone());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    // Find slide archive and drawable IDs
+    let mut drawable_ids: Vec<String> = Vec::new();
+    
+    if let Some(chunks) = slide_data.get("chunks").and_then(|c| c.as_sequence()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                for archive in archives {
+                    if let Some(objs) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                        for obj in objs {
+                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("KN.SlideArchive") {
+                                // Extract drawable IDs from drawablesZOrder
+                                if let Some(z_order) = obj.get("drawablesZOrder").and_then(|z| z.as_sequence()) {
+                                    for entry in z_order {
+                                        if let Some(id) = entry.get("identifier") {
+                                            let id_str = match id {
+                                                Value::Number(n) => n.to_string(),
+                                                Value::String(s) => s.clone(),
+                                                _ => continue,
+                                            };
+                                            drawable_ids.push(id_str);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    // Build output
+    let mut results: Vec<BoundsEntry> = Vec::new();
+    for id in drawable_ids {
+        let mut entry = BoundsEntry {
+            id: id.clone(),
+            obj_type: "shape".to_string(),
+            x: None,
+            y: None,
+            width: None,
+            height: None,
+        };
+        
+        if let Some(obj) = archive_index.get(&id) {
+            entry.obj_type = classify_drawable(obj).to_string();
+            let (x, y, w, h) = extract_geometry(obj);
+            entry.x = x;
+            entry.y = y;
+            entry.width = w;
+            entry.height = h;
+        }
+        
+        results.push(entry);
+    }
+    
+    Ok(results)
+}
+
 fn default_shape_kind() -> String {
     "rect".to_string()
 }
@@ -1361,16 +1564,17 @@ fn run_image_add(args: &ImageAddArgs) -> Result<()> {
 }
 
 fn run_object_bounds(args: &ObjectBoundsArgs) -> Result<()> {
-    let mut tool_args = vec![args.unpacked_dir.display().to_string()];
-    if let Some(slide) = &args.slide {
-        tool_args.push("--slide".to_string());
-        tool_args.push(slide.clone());
-    }
+    // Native Rust implementation
+    let bounds = native_get_bounds(&args.unpacked_dir)?;
+    let json = serde_json::to_string_pretty(&bounds)?;
+    
     if let Some(output) = &args.output {
-        tool_args.push("--output".to_string());
-        tool_args.push(output.display().to_string());
+        std::fs::write(output, &json)?;
+        println!("Wrote bounds to {}", output.display());
+    } else {
+        println!("{}", json);
     }
-    run_python_tool("get_bounds.py", &tool_args)
+    Ok(())
 }
 
 fn run_object_delete(args: &ObjectDeleteArgs) -> Result<()> {
