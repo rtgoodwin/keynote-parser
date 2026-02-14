@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 mod generated;
 mod iwa;
 use std::fs;
@@ -1429,18 +1429,12 @@ fn run_text_add(args: &TextAddArgs) -> Result<()> {
 }
 
 fn run_text_find_replace(args: &TextFindReplaceArgs) -> Result<()> {
-    let mut tool_args = vec![
-        args.unpacked_dir.display().to_string(),
-        "--find".to_string(),
-        args.find.clone(),
-        "--replace".to_string(),
-        args.replace.clone(),
-    ];
-    if let Some(slide) = &args.slide {
-        tool_args.push("--slide".to_string());
-        tool_args.push(slide.clone());
-    }
-    run_python_tool("find_replace_text.py", &tool_args)
+    native_find_replace_text(
+        &args.unpacked_dir,
+        &args.find,
+        &args.replace,
+        args.slide.as_deref(),
+    )
 }
 
 fn run_text_export(args: &TextExportArgs) -> Result<()> {
@@ -1598,12 +1592,346 @@ fn run_object_bounds(args: &ObjectBoundsArgs) -> Result<()> {
 }
 
 fn run_object_delete(args: &ObjectDeleteArgs) -> Result<()> {
-    let tool_args = vec![
-        args.unpacked_dir.display().to_string(),
-        "--id".to_string(),
-        args.object_id.clone(),
-    ];
-    run_python_tool("delete_object.py", &tool_args)
+    native_delete_object(&args.unpacked_dir, &args.object_id)
+}
+
+fn value_id_string(value: &Value) -> Option<String> {
+    match value {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    }
+}
+
+fn archive_id(archive: &Value) -> Option<String> {
+    archive
+        .get("header")
+        .and_then(|h| h.get("identifier"))
+        .and_then(value_id_string)
+}
+
+fn sortable_id_key(id: &str) -> (u8, u64, &str) {
+    match id.parse::<u64>() {
+        Ok(n) => (0, n, ""),
+        Err(_) => (1, 0, id),
+    }
+}
+
+fn resolve_text_target_files(unpacked_dir: &Path, slide: Option<&str>) -> Result<Vec<PathBuf>> {
+    let index_dir = unpacked_dir.join("Index");
+    if !index_dir.exists() {
+        bail!("Missing Index directory: {}", index_dir.display());
+    }
+
+    if slide.is_none() {
+        let mut files = Vec::new();
+        for entry in std::fs::read_dir(&index_dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) == Some("yaml") {
+                files.push(path);
+            }
+        }
+        files.sort();
+        return Ok(files);
+    }
+
+    let slide = slide.unwrap_or_default();
+    let mut candidates: BTreeSet<PathBuf> = BTreeSet::new();
+
+    let slide_path = Path::new(slide);
+    if slide_path.exists() {
+        candidates.insert(slide_path.to_path_buf());
+    }
+
+    if slide.chars().all(|c| c.is_ascii_digit()) {
+        let p = index_dir.join(format!("Slide-{}.iwa.yaml", slide));
+        if p.exists() {
+            candidates.insert(p);
+        }
+    }
+
+    let normalized = if slide.ends_with(".yaml") {
+        slide.to_string()
+    } else if slide.ends_with(".iwa") {
+        format!("{}.yaml", slide)
+    } else if slide.starts_with("Slide-") {
+        format!("{}.iwa.yaml", slide)
+    } else {
+        slide.to_string()
+    };
+
+    let p = index_dir.join(normalized);
+    if p.exists() {
+        candidates.insert(p);
+    }
+
+    for entry in std::fs::read_dir(&index_dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if name.starts_with("Slide-") && name.ends_with(".yaml") && name.contains(slide) {
+            candidates.insert(path);
+        }
+    }
+
+    if candidates.is_empty() {
+        bail!(
+            "Could not resolve slide '{}'. Try numeric ID (e.g. 4061487) or token (e.g. Slide-4061487).",
+            slide
+        );
+    }
+
+    Ok(candidates.into_iter().collect())
+}
+
+fn replace_in_storage_text_list(text_list: &mut [Value], find: &str, replace: &str) -> usize {
+    let mut replacements = 0usize;
+    for entry in text_list {
+        if let Value::String(s) = entry {
+            let count = s.matches(find).count();
+            if count > 0 {
+                let updated = s.replace(find, replace);
+                *s = updated;
+                replacements += count;
+            }
+        }
+    }
+    replacements
+}
+
+fn native_find_replace_text(
+    unpacked_dir: &Path,
+    find: &str,
+    replace: &str,
+    slide: Option<&str>,
+) -> Result<()> {
+    if find.is_empty() {
+        bail!("--find must not be empty");
+    }
+
+    let target_files = resolve_text_target_files(unpacked_dir, slide)?;
+
+    let mut files_scanned = 0usize;
+    let mut storage_scanned = 0usize;
+    let mut storage_changed = 0usize;
+    let mut total_replacements = 0usize;
+    let mut files_changed = 0usize;
+
+    for yaml_file in target_files {
+        files_scanned += 1;
+        let content = std::fs::read_to_string(&yaml_file)?;
+        let mut data: Value = serde_yaml::from_str(&content)?;
+
+        let mut file_changed = false;
+        if let Some(chunks) = data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+            for chunk in chunks {
+                if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
+                    for archive in archives {
+                        if let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) {
+                            for obj in objects {
+                                if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("TSWP.StorageArchive") {
+                                    continue;
+                                }
+                                storage_scanned += 1;
+                                let Some(text_list) = obj.get_mut("text").and_then(|t| t.as_sequence_mut()) else {
+                                    continue;
+                                };
+                                let replaced = replace_in_storage_text_list(text_list, find, replace);
+                                if replaced > 0 {
+                                    file_changed = true;
+                                    storage_changed += 1;
+                                    total_replacements += replaced;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if file_changed {
+            let out = serde_yaml::to_string(&data)?;
+            std::fs::write(&yaml_file, out)?;
+            files_changed += 1;
+        }
+    }
+
+    println!("Scanned files: {}", files_scanned);
+    println!("Scanned StorageArchives: {}", storage_scanned);
+    println!("Changed StorageArchives: {}", storage_changed);
+    println!("Total replacements: {}", total_replacements);
+    println!("Files updated: {}", files_changed);
+
+    Ok(())
+}
+
+fn native_delete_object(unpacked_dir: &Path, target_id: &str) -> Result<()> {
+    let slide_path = find_slide_yaml(unpacked_dir)?;
+    let content = std::fs::read_to_string(&slide_path)?;
+    let mut slide_data: Value = serde_yaml::from_str(&content)?;
+
+    let mut archive_ids: HashSet<String> = HashSet::new();
+    if let Some(chunks) = slide_data.get("chunks").and_then(|c| c.as_sequence()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                for archive in archives {
+                    if let Some(id) = archive_id(archive) {
+                        archive_ids.insert(id);
+                    }
+                }
+            }
+        }
+    }
+
+    if !archive_ids.contains(target_id) {
+        println!("Object {} not found in slide archives", target_id);
+        return Ok(());
+    }
+
+    let mut deps: HashMap<String, HashSet<String>> = HashMap::new();
+    let mut rev: HashMap<String, HashSet<String>> = HashMap::new();
+
+    if let Some(chunks) = slide_data.get("chunks").and_then(|c| c.as_sequence()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                for archive in archives {
+                    let Some(aid) = archive_id(archive) else {
+                        continue;
+                    };
+                    let Some(message_infos) = archive
+                        .get("header")
+                        .and_then(|h| h.get("messageInfos"))
+                        .and_then(|m| m.as_sequence())
+                    else {
+                        continue;
+                    };
+                    for msg in message_infos {
+                        let Some(refs) = msg.get("objectReferences").and_then(|r| r.as_sequence()) else {
+                            continue;
+                        };
+                        for r in refs {
+                            let Some(ref_id) = value_id_string(r) else {
+                                continue;
+                            };
+                            if archive_ids.contains(&ref_id) {
+                                deps.entry(aid.clone()).or_default().insert(ref_id.clone());
+                                rev.entry(ref_id).or_default().insert(aid.clone());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut delete_ids: HashSet<String> = HashSet::new();
+    let mut queue: VecDeque<String> = VecDeque::new();
+    delete_ids.insert(target_id.to_string());
+    queue.push_back(target_id.to_string());
+
+    while let Some(current) = queue.pop_front() {
+        for dep in deps.get(&current).cloned().unwrap_or_default() {
+            if delete_ids.contains(&dep) {
+                continue;
+            }
+            let all_parents_deleted = rev
+                .get(&dep)
+                .map(|parents| parents.iter().all(|p| delete_ids.contains(p)))
+                .unwrap_or(true);
+            if all_parents_deleted {
+                delete_ids.insert(dep.clone());
+                queue.push_back(dep);
+            }
+        }
+    }
+
+    {
+        let slide_obj = find_slide_archive(&mut slide_data)
+            .ok_or_else(|| anyhow::anyhow!("No SlideArchive found"))?;
+
+        if let Some(owned) = slide_obj.get_mut("ownedDrawables").and_then(|o| o.as_sequence_mut()) {
+            owned.retain(|item| {
+                item.get("identifier")
+                    .and_then(value_id_string)
+                    .map(|id| id != target_id)
+                    .unwrap_or(true)
+            });
+        }
+        if let Some(z_order) = slide_obj.get_mut("drawablesZOrder").and_then(|z| z.as_sequence_mut()) {
+            z_order.retain(|item| {
+                item.get("identifier")
+                    .and_then(value_id_string)
+                    .map(|id| id != target_id)
+                    .unwrap_or(true)
+            });
+        }
+    }
+
+    let mut removed_refs = 0usize;
+    if let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+        for chunk in chunks.iter_mut() {
+            if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
+                for archive in archives.iter_mut() {
+                    if let Some(message_infos) = archive
+                        .get_mut("header")
+                        .and_then(|h| h.get_mut("messageInfos"))
+                        .and_then(|m| m.as_sequence_mut())
+                    {
+                        for msg in message_infos.iter_mut() {
+                            let Some(refs) = msg.get_mut("objectReferences").and_then(|r| r.as_sequence_mut()) else {
+                                continue;
+                            };
+                            let before = refs.len();
+                            refs.retain(|r| {
+                                r.as_str()
+                                    .map(|id| !delete_ids.contains(id))
+                                    .or_else(|| {
+                                        r.as_i64().map(|id| !delete_ids.contains(&id.to_string()))
+                                    })
+                                    .unwrap_or(true)
+                            });
+                            removed_refs += before.saturating_sub(refs.len());
+                            if refs.is_empty() {
+                                if let Some(msg_map) = msg.as_mapping_mut() {
+                                    msg_map.remove(Value::String("objectReferences".to_string()));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut removed_archives = 0usize;
+    if let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+        for chunk in chunks.iter_mut() {
+            if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
+                let before = archives.len();
+                archives.retain(|archive| {
+                    archive_id(archive)
+                        .map(|id| !delete_ids.contains(&id))
+                        .unwrap_or(true)
+                });
+                removed_archives += before.saturating_sub(archives.len());
+            }
+        }
+    }
+
+    let out = serde_yaml::to_string(&slide_data)?;
+    std::fs::write(&slide_path, out)?;
+
+    let mut sorted_ids: Vec<String> = delete_ids.into_iter().collect();
+    sorted_ids.sort_by(|a, b| sortable_id_key(a).cmp(&sortable_id_key(b)));
+    println!("Deleted object {}", target_id);
+    println!("  Removed archives: {}", removed_archives);
+    println!("  Cleaned objectReferences: {}", removed_refs);
+    println!("  IDs removed: {}", sorted_ids.join(", "));
+
+    Ok(())
 }
 
 fn run_object_move(args: &ObjectMoveArgs) -> Result<()> {
