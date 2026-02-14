@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """
-Add a colored rectangle shape to a Keynote slide.
+Add shapes to a Keynote slide.
 
 Usage:
-    python add_shape.py <unpacked_dir> --x 100 --y 100 --width 200 --height 100 --color "#FF0000"
-    python add_shape.py <unpacked_dir> --x 100 --y 100 --width 200 --height 100 --color "0.5,0.5,0.5"
+    python add_shape.py <unpacked_dir> --type rect --x 100 --y 100 --width 200 --height 100 --color red
+    python add_shape.py <unpacked_dir> --type oval --x 100 --y 100 --width 200 --height 200 --color blue
+    python add_shape.py <unpacked_dir> --type line --x 100 --y 100 --x2 300 --y2 200 --color black
+    python add_shape.py <unpacked_dir> --type roundrect --x 100 --y 100 --width 200 --height 100 --radius 20 --color green
+
+Shapes: rect, oval, circle, line, roundrect
+Colors: hex (#FF0000), rgb (1,0,0), or names (red, blue, green, etc.)
 """
 
 import argparse
+import math
 import random
 import yaml
 from pathlib import Path
@@ -18,28 +24,170 @@ def generate_uuid():
 
 
 def parse_color(color_str: str) -> dict:
-    """Parse color from hex (#RRGGBB) or rgb (r,g,b) format."""
+    """Parse color from hex, rgb, or name."""
     if color_str.startswith('#'):
-        # Hex format
         hex_color = color_str.lstrip('#')
         r = int(hex_color[0:2], 16) / 255.0
         g = int(hex_color[2:4], 16) / 255.0
         b = int(hex_color[4:6], 16) / 255.0
     elif ',' in color_str:
-        # RGB format (0-1 range)
         parts = color_str.split(',')
         r, g, b = float(parts[0]), float(parts[1]), float(parts[2])
     else:
-        # Named colors
         colors = {
-            'red': (1, 0, 0), 'green': (0, 1, 0), 'blue': (0, 0, 1),
+            'red': (1, 0, 0), 'green': (0, 0.7, 0), 'blue': (0, 0, 1),
             'yellow': (1, 1, 0), 'cyan': (0, 1, 1), 'magenta': (1, 0, 1),
             'white': (1, 1, 1), 'black': (0, 0, 0), 'orange': (1, 0.5, 0),
-            'gray': (0.5, 0.5, 0.5), 'purple': (0.5, 0, 0.5)
+            'gray': (0.5, 0.5, 0.5), 'purple': (0.5, 0, 0.5),
+            'pink': (1, 0.7, 0.7), 'brown': (0.6, 0.3, 0),
         }
         r, g, b = colors.get(color_str.lower(), (0.5, 0.5, 0.5))
-    
     return {'a': 1.0, 'r': r, 'g': g, 'b': b, 'model': 'rgb', 'rgbspace': 'srgb'}
+
+
+def make_rect_path(width: float, height: float) -> list:
+    """Create rectangle path elements."""
+    return [
+        {'points': [{'x': 0.0, 'y': 0.0}], 'type': 'moveTo'},
+        {'points': [{'x': width, 'y': 0.0}], 'type': 'lineTo'},
+        {'points': [{'x': width, 'y': height}], 'type': 'lineTo'},
+        {'points': [{'x': 0.0, 'y': height}], 'type': 'lineTo'},
+        {'type': 'closeSubpath'}
+    ]
+
+
+def make_oval_path(width: float, height: float) -> list:
+    """Create oval/ellipse path using cubic bezier curves."""
+    # Magic number for circular bezier approximation: 0.552284749831
+    k = 0.552284749831
+    cx, cy = width / 2, height / 2
+    rx, ry = width / 2, height / 2
+    
+    return [
+        {'points': [{'x': cx, 'y': 0.0}], 'type': 'moveTo'},
+        # Top-right quadrant
+        {'points': [
+            {'x': cx + rx * k, 'y': 0.0},
+            {'x': width, 'y': cy - ry * k},
+            {'x': width, 'y': cy}
+        ], 'type': 'curveTo'},
+        # Bottom-right quadrant
+        {'points': [
+            {'x': width, 'y': cy + ry * k},
+            {'x': cx + rx * k, 'y': height},
+            {'x': cx, 'y': height}
+        ], 'type': 'curveTo'},
+        # Bottom-left quadrant
+        {'points': [
+            {'x': cx - rx * k, 'y': height},
+            {'x': 0.0, 'y': cy + ry * k},
+            {'x': 0.0, 'y': cy}
+        ], 'type': 'curveTo'},
+        # Top-left quadrant
+        {'points': [
+            {'x': 0.0, 'y': cy - ry * k},
+            {'x': cx - rx * k, 'y': 0.0},
+            {'x': cx, 'y': 0.0}
+        ], 'type': 'curveTo'},
+        {'type': 'closeSubpath'}
+    ]
+
+
+def make_line_path(x2: float, y2: float) -> list:
+    """Create line path (from origin to x2,y2)."""
+    return [
+        {'points': [{'x': 0.0, 'y': 0.0}], 'type': 'moveTo'},
+        {'points': [{'x': x2, 'y': y2}], 'type': 'lineTo'},
+    ]
+
+
+def make_roundrect_path(width: float, height: float, radius: float) -> list:
+    """Create rounded rectangle path."""
+    r = min(radius, width / 2, height / 2)
+    k = 0.552284749831  # Bezier constant for quarter circle
+    
+    return [
+        {'points': [{'x': r, 'y': 0.0}], 'type': 'moveTo'},
+        # Top edge
+        {'points': [{'x': width - r, 'y': 0.0}], 'type': 'lineTo'},
+        # Top-right corner
+        {'points': [
+            {'x': width - r + r * k, 'y': 0.0},
+            {'x': width, 'y': r - r * k},
+            {'x': width, 'y': r}
+        ], 'type': 'curveTo'},
+        # Right edge
+        {'points': [{'x': width, 'y': height - r}], 'type': 'lineTo'},
+        # Bottom-right corner
+        {'points': [
+            {'x': width, 'y': height - r + r * k},
+            {'x': width - r + r * k, 'y': height},
+            {'x': width - r, 'y': height}
+        ], 'type': 'curveTo'},
+        # Bottom edge
+        {'points': [{'x': r, 'y': height}], 'type': 'lineTo'},
+        # Bottom-left corner
+        {'points': [
+            {'x': r - r * k, 'y': height},
+            {'x': 0.0, 'y': height - r + r * k},
+            {'x': 0.0, 'y': height - r}
+        ], 'type': 'curveTo'},
+        # Left edge
+        {'points': [{'x': 0.0, 'y': r}], 'type': 'lineTo'},
+        # Top-left corner
+        {'points': [
+            {'x': 0.0, 'y': r - r * k},
+            {'x': r - r * k, 'y': 0.0},
+            {'x': r, 'y': 0.0}
+        ], 'type': 'curveTo'},
+        {'type': 'closeSubpath'}
+    ]
+
+
+def make_triangle_path(width: float, height: float) -> list:
+    """Create triangle path (pointing up)."""
+    return [
+        {'points': [{'x': width / 2, 'y': 0.0}], 'type': 'moveTo'},
+        {'points': [{'x': width, 'y': height}], 'type': 'lineTo'},
+        {'points': [{'x': 0.0, 'y': height}], 'type': 'lineTo'},
+        {'type': 'closeSubpath'}
+    ]
+
+
+def make_star_path(width: float, height: float, points: int = 5) -> list:
+    """Create star path."""
+    cx, cy = width / 2, height / 2
+    outer_r = min(width, height) / 2
+    inner_r = outer_r * 0.4
+    
+    elements = []
+    for i in range(points * 2):
+        angle = (i * math.pi / points) - math.pi / 2
+        r = outer_r if i % 2 == 0 else inner_r
+        px = cx + r * math.cos(angle)
+        py = cy + r * math.sin(angle)
+        if i == 0:
+            elements.append({'points': [{'x': px, 'y': py}], 'type': 'moveTo'})
+        else:
+            elements.append({'points': [{'x': px, 'y': py}], 'type': 'lineTo'})
+    elements.append({'type': 'closeSubpath'})
+    return elements
+
+
+def make_arrow_path(width: float, height: float) -> list:
+    """Create right-pointing arrow."""
+    hw = height / 2
+    aw = width * 0.6  # Arrow body width
+    return [
+        {'points': [{'x': 0.0, 'y': hw * 0.5}], 'type': 'moveTo'},
+        {'points': [{'x': aw, 'y': hw * 0.5}], 'type': 'lineTo'},
+        {'points': [{'x': aw, 'y': 0.0}], 'type': 'lineTo'},
+        {'points': [{'x': width, 'y': hw}], 'type': 'lineTo'},
+        {'points': [{'x': aw, 'y': height}], 'type': 'lineTo'},
+        {'points': [{'x': aw, 'y': hw * 1.5}], 'type': 'lineTo'},
+        {'points': [{'x': 0.0, 'y': hw * 1.5}], 'type': 'lineTo'},
+        {'type': 'closeSubpath'}
+    ]
 
 
 def find_max_id(unpacked_dir: Path) -> int:
@@ -78,35 +226,36 @@ def find_slide_info(unpacked_dir: Path) -> dict:
 def create_shape_archives(shape_id: str, style_id: str, caption_id: str, title_id: str,
                          slide_id: str, stylesheet_id: str,
                          x: float, y: float, width: float, height: float,
-                         color: dict) -> list:
-    """Create archives for a colored rectangle."""
+                         path_elements: list, color: dict,
+                         stroke_width: float = 0, stroke_color: dict = None) -> list:
+    """Create archives for a shape."""
+    if stroke_color is None:
+        stroke_color = parse_color('black')
     
-    # Caption standin
     caption = {
         'header': {'_pbtype': 'TSP.ArchiveInfo', 'identifier': caption_id,
                    'messageInfos': [{'type': 3097, 'version': [10, 1, 0]}]},
         'objects': [{'_pbtype': 'TSD.StandinCaptionArchive'}]
     }
     
-    # Title standin
     title = {
         'header': {'_pbtype': 'TSP.ArchiveInfo', 'identifier': title_id,
                    'messageInfos': [{'type': 3097, 'version': [10, 1, 0]}]},
         'objects': [{'_pbtype': 'TSD.StandinCaptionArchive'}]
     }
     
-    # Style with fill color (TSD.ShapeStyleArchive)
     style = {
         'header': {'_pbtype': 'TSP.ArchiveInfo', 'identifier': style_id,
                    'messageInfos': [{'type': 3015, 'version': [1, 0, 5]}]},
         'objects': [{
             '_pbtype': 'TSD.ShapeStyleArchive',
-            'overrideCount': 1,
+            'overrideCount': 2 if stroke_width > 0 else 1,
             'shapeProperties': {
                 'fill': {'color': color},
                 'stroke': {
                     'cap': 'ButtCap', 'join': 'MiterJoin', 'miterLimit': 4.0,
-                    'width': 0.0,  # No stroke
+                    'width': stroke_width,
+                    'color': stroke_color,
                     'pattern': {'type': 'TSDSolidPattern', 'count': 0, 'phase': 0.0,
                                'pattern': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
                 }
@@ -115,7 +264,6 @@ def create_shape_archives(shape_id: str, style_id: str, caption_id: str, title_i
         }]
     }
     
-    # Shape (TSD.ShapeArchive)
     shape = {
         'header': {'_pbtype': 'TSP.ArchiveInfo', 'identifier': shape_id,
                    'messageInfos': [{
@@ -127,15 +275,7 @@ def create_shape_archives(shape_id: str, style_id: str, caption_id: str, title_i
             'pathsource': {
                 'bezierPathSource': {
                     'naturalSize': {'height': height, 'width': width},
-                    'path': {
-                        'elements': [
-                            {'points': [{'x': 0.0, 'y': 0.0}], 'type': 'moveTo'},
-                            {'points': [{'x': width, 'y': 0.0}], 'type': 'lineTo'},
-                            {'points': [{'x': width, 'y': height}], 'type': 'lineTo'},
-                            {'points': [{'x': 0.0, 'y': height}], 'type': 'lineTo'},
-                            {'type': 'closeSubpath'}
-                        ]
-                    }
+                    'path': {'elements': path_elements}
                 },
                 'horizontalFlip': False, 'verticalFlip': False
             },
@@ -178,7 +318,7 @@ def update_slide(slide_data: dict, shape_id: str) -> None:
                     return
 
 
-def update_metadata(unpacked_dir: Path, slide_id: str, new_ids: list, stylesheet_id: str) -> None:
+def update_metadata(unpacked_dir: Path, slide_id: str, new_ids: list) -> None:
     metadata_path = unpacked_dir / "Index/Metadata.iwa.yaml"
     metadata = yaml.safe_load(metadata_path.read_text())
     
@@ -201,14 +341,50 @@ def update_metadata(unpacked_dir: Path, slide_id: str, new_ids: list, stylesheet
                                         allow_unicode=True, sort_keys=False, width=1000000))
 
 
-def add_shape(unpacked_dir: str, x: float, y: float, width: float, height: float,
-              color_str: str = 'blue') -> None:
+def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float, 
+              width: float, height: float, color_str: str = 'blue',
+              x2: float = None, y2: float = None, radius: float = 20,
+              stroke_width: float = 0.0, stroke_color_str: str = 'black') -> None:
     unpacked_dir = Path(unpacked_dir)
     color = parse_color(color_str)
+    stroke_color = parse_color(stroke_color_str)
     
-    print(f"Adding shape to {unpacked_dir}")
-    print(f"  Position: ({x}, {y}), Size: {width}x{height}")
+    # Build path based on shape type
+    shape_type = shape_type.lower()
+    if shape_type == 'rect' or shape_type == 'rectangle':
+        path_elements = make_rect_path(width, height)
+    elif shape_type == 'oval' or shape_type == 'ellipse':
+        path_elements = make_oval_path(width, height)
+    elif shape_type == 'circle':
+        # Force square for circle
+        size = min(width, height)
+        width = height = size
+        path_elements = make_oval_path(size, size)
+    elif shape_type == 'line':
+        # Line from (x,y) to (x2,y2)
+        lw = (x2 or width) - 0  # Relative coords
+        lh = (y2 or height) - 0
+        width = abs(lw) or 1
+        height = abs(lh) or 1
+        path_elements = make_line_path(lw, lh)
+    elif shape_type == 'roundrect' or shape_type == 'roundedrect':
+        path_elements = make_roundrect_path(width, height, radius)
+    elif shape_type == 'triangle':
+        path_elements = make_triangle_path(width, height)
+    elif shape_type == 'star':
+        path_elements = make_star_path(width, height)
+    elif shape_type == 'arrow':
+        path_elements = make_arrow_path(width, height)
+    else:
+        print(f"Unknown shape type: {shape_type}")
+        print("Available: rect, oval, circle, line, roundrect, triangle, star, arrow")
+        return
+    
+    print(f"Adding {shape_type} to {unpacked_dir}")
+    print(f"  Position: ({x}, {y}), Size: {width:.0f}x{height:.0f}")
     print(f"  Color: RGB({color['r']:.2f}, {color['g']:.2f}, {color['b']:.2f})")
+    print(f"  Stroke width: {stroke_width}")
+    print(f"  Stroke color: RGB({stroke_color['r']:.2f}, {stroke_color['g']:.2f}, {stroke_color['b']:.2f})")
     
     stylesheet_id = find_stylesheet_id(unpacked_dir)
     slide_info = find_slide_info(unpacked_dir)
@@ -225,7 +401,7 @@ def add_shape(unpacked_dir: str, x: float, y: float, width: float, height: float
     archives = create_shape_archives(
         shape_id, style_id, caption_id, title_id,
         slide_info['id'], stylesheet_id,
-        x, y, width, height, color
+        x, y, width, height, path_elements, color, stroke_width, stroke_color
     )
     
     slide_info['data']['chunks'][0]['archives'].extend(archives)
@@ -233,21 +409,42 @@ def add_shape(unpacked_dir: str, x: float, y: float, width: float, height: float
     slide_info['path'].write_text(yaml.dump(slide_info['data'], default_flow_style=False,
                                              allow_unicode=True, sort_keys=False, width=1000000))
     
-    update_metadata(unpacked_dir, slide_info['id'], new_ids, stylesheet_id)
+    update_metadata(unpacked_dir, slide_info['id'], new_ids)
     print("✓ Shape added successfully!")
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Add a colored rectangle to a Keynote slide')
+    parser = argparse.ArgumentParser(
+        description='Add shapes to a Keynote slide',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Shape types:
+  rect, rectangle    - Rectangle
+  oval, ellipse      - Oval/ellipse  
+  circle             - Circle (width=height)
+  line               - Line (use --x2, --y2 for endpoint)
+  roundrect          - Rounded rectangle (use --radius)
+  triangle           - Triangle pointing up
+  star               - 5-pointed star
+  arrow              - Right-pointing arrow
+        """
+    )
     parser.add_argument('unpacked_dir', help='Path to unpacked Keynote directory')
+    parser.add_argument('--type', '-t', default='rect', help='Shape type')
     parser.add_argument('--x', type=float, default=100, help='X position')
     parser.add_argument('--y', type=float, default=100, help='Y position')
-    parser.add_argument('--width', type=float, default=200, help='Width')
-    parser.add_argument('--height', type=float, default=100, help='Height')
-    parser.add_argument('--color', default='blue', help='Color: hex (#FF0000), rgb (1,0,0), or name (red)')
+    parser.add_argument('--width', '-w', type=float, default=200, help='Width')
+    parser.add_argument('--height', '-H', type=float, default=100, help='Height')
+    parser.add_argument('--x2', type=float, help='Line end X (for line type)')
+    parser.add_argument('--y2', type=float, help='Line end Y (for line type)')
+    parser.add_argument('--radius', '-r', type=float, default=20, help='Corner radius (for roundrect)')
+    parser.add_argument('--color', '-c', default='blue', help='Fill color')
+    parser.add_argument('--stroke-width', type=float, default=0.0, help='Stroke width (0 disables visible border)')
+    parser.add_argument('--stroke-color', default='black', help='Stroke color')
     
     args = parser.parse_args()
-    add_shape(args.unpacked_dir, args.x, args.y, args.width, args.height, args.color)
+    add_shape(args.unpacked_dir, args.type, args.x, args.y, args.width, args.height,
+              args.color, args.x2, args.y2, args.radius, args.stroke_width, args.stroke_color)
 
 
 if __name__ == '__main__':
