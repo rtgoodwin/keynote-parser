@@ -140,6 +140,13 @@ def find_calc_component_id(pkg_meta: dict) -> str:
     raise ValueError("Could not find CalculationEngine component in Metadata")
 
 
+def find_stylesheet_component_id(pkg_meta: dict) -> str:
+    for comp in pkg_meta.get("components", []):
+        if comp.get("preferredLocator") == "DocumentStylesheet":
+            return comp.get("identifier")
+    raise ValueError("Could not find DocumentStylesheet component in Metadata")
+
+
 def build_archive_lookup(data: dict) -> dict[str, tuple[dict, dict]]:
     """
     Build archive lookup for one file:
@@ -230,6 +237,12 @@ def ensure_external_ref(external_refs: list, component_id: str, object_id: str) 
         external_refs.append(ref)
 
 
+def ensure_component_ref(external_refs: list, component_id: str) -> None:
+    ref = {"componentIdentifier": component_id}
+    if ref not in external_refs:
+        external_refs.append(ref)
+
+
 def ensure_uuid_entry(uuid_entries: list, object_id: str) -> None:
     for entry in uuid_entries:
         if entry.get("identifier") == object_id:
@@ -314,6 +327,29 @@ def set_stroke_layer_style(stroke_layer_obj: dict, color: dict | None, width: fl
     return touched
 
 
+def replace_identifier_refs(obj: dict | list, id_map: dict[str, str]) -> None:
+    """Replace identifier/object/component refs in-place using id_map."""
+    if isinstance(obj, dict):
+        if set(obj.keys()) == {"identifier"}:
+            ident = obj.get("identifier")
+            if ident in id_map:
+                obj["identifier"] = id_map[ident]
+            return
+
+        for key, value in list(obj.items()):
+            if key in {"objectReferences", "componentReferences"} and isinstance(value, list):
+                obj[key] = [id_map.get(item, item) for item in value]
+                continue
+            if key in {"componentIdentifier", "objectIdentifier"} and isinstance(value, str):
+                if value in id_map:
+                    obj[key] = id_map[value]
+                continue
+            replace_identifier_refs(value, id_map)
+    elif isinstance(obj, list):
+        for item in obj:
+            replace_identifier_refs(item, id_map)
+
+
 def add_table(
     unpacked_dir: str,
     rows: int,
@@ -330,6 +366,7 @@ def add_table(
     body_fill: str | None,
     border_color: str | None,
     border_width: float | None,
+    clone_model: bool,
     slide_hint: str | None,
     in_place: bool,
 ) -> None:
@@ -347,12 +384,16 @@ def add_table(
     metadata_data = yaml.safe_load(meta_path.read_text())
     pkg_meta = find_package_metadata(metadata_data)
     calc_component_id = find_calc_component_id(pkg_meta)
+    stylesheet_component_id = find_stylesheet_component_id(pkg_meta)
     slide_component = find_metadata_component(pkg_meta, slide_id)
     if not slide_component:
         raise ValueError(f"Could not find slide component {slide_id} in Metadata")
     calc_component = find_metadata_component(pkg_meta, calc_component_id)
     if not calc_component:
         raise ValueError(f"Could not find calc component {calc_component_id} in Metadata")
+
+    if in_place and clone_model:
+        raise ValueError("--clone-model cannot be used with --in-place")
 
     stylesheet_path = unpacked_path / "Index/DocumentStylesheet.iwa.yaml"
     stylesheet_data = yaml.safe_load(stylesheet_path.read_text())
@@ -363,6 +404,82 @@ def add_table(
         for path in sorted((unpacked_path / "Index/Tables").glob("*.yaml"))
     }
     tables_lookup = build_tables_lookup(table_files)
+    calc_lookup = build_archive_lookup(calc_data)
+    max_id = find_max_id(unpacked_path)
+    id_map: dict[str, str] = {}
+    cloned_new_ids: list[str] = []
+    cloned_components: list[dict] = []
+
+    def alloc_id() -> str:
+        nonlocal max_id
+        max_id += 1
+        return str(max_id)
+
+    def locate_archive(old_id: str):
+        if old_id in calc_lookup:
+            arch, obj = calc_lookup[old_id]
+            return ("calc", None, arch, obj)
+        if old_id in tables_lookup:
+            path, arch, obj = tables_lookup[old_id]
+            return ("table", path, arch, obj)
+        if old_id in stylesheet_lookup:
+            arch, obj = stylesheet_lookup[old_id]
+            return ("stylesheet", None, arch, obj)
+        return None
+
+    def clone_component_for_table_archive(old_id: str, new_id: str) -> None:
+        source_comp = find_metadata_component(pkg_meta, old_id)
+        if not source_comp:
+            return
+        cloned = copy.deepcopy(source_comp)
+        cloned["identifier"] = new_id
+        if "locator" in cloned and isinstance(cloned["locator"], str):
+            cloned["locator"] = cloned["locator"].replace(old_id, new_id)
+        if "saveToken" in cloned:
+            cloned["saveToken"] = str(max_id)
+        pkg_meta.setdefault("components", []).append(cloned)
+        cloned_components.append(cloned)
+
+    def register_external_ref_for_clone(old_id: str, new_id: str, location: str) -> None:
+        calc_component.setdefault("externalReferences", [])
+        if location == "table":
+            ensure_component_ref(calc_component["externalReferences"], new_id)
+            clone_component_for_table_archive(old_id, new_id)
+        elif location == "stylesheet":
+            ensure_external_ref(
+                calc_component["externalReferences"],
+                stylesheet_component_id,
+                new_id,
+            )
+
+    def clone_archive_basic(old_id: str) -> str:
+        if old_id in id_map:
+            return id_map[old_id]
+        located = locate_archive(old_id)
+        if not located:
+            return old_id
+
+        location, table_path, arch, _ = located
+        new_id = alloc_id()
+        cloned_arch = copy.deepcopy(arch)
+        cloned_arch["header"]["identifier"] = new_id
+
+        if location == "calc":
+            calc_data["chunks"][0]["archives"].append(cloned_arch)
+            calc_lookup[new_id] = (cloned_arch, cloned_arch.get("objects", [{}])[0])
+        elif location == "table":
+            assert table_path is not None
+            table_files[table_path]["chunks"][0]["archives"].append(cloned_arch)
+            tables_lookup[new_id] = (table_path, cloned_arch, cloned_arch.get("objects", [{}])[0])
+            register_external_ref_for_clone(old_id, new_id, location)
+        elif location == "stylesheet":
+            stylesheet_data["chunks"][0]["archives"].append(cloned_arch)
+            stylesheet_lookup[new_id] = (cloned_arch, cloned_arch.get("objects", [{}])[0])
+            register_external_ref_for_clone(old_id, new_id, location)
+
+        id_map[old_id] = new_id
+        cloned_new_ids.append(new_id)
+        return new_id
 
     seed_chunk, seed_table_arch, seed_table_obj = find_seed_table(calc_data, slide_id)
     seed_table_id = seed_table_arch.get("header", {}).get("identifier")
@@ -372,7 +489,7 @@ def add_table(
     created_new_table = False
 
     if not in_place:
-        new_table_id = str(find_max_id(unpacked_path) + 1)
+        new_table_id = alloc_id()
         new_table_arch = copy.deepcopy(seed_table_arch)
         new_table_arch["header"]["identifier"] = new_table_id
         target_table_id = new_table_id
@@ -404,10 +521,132 @@ def add_table(
     if not model_ref:
         raise ValueError("TableInfoArchive missing tableModel reference")
 
-    calc_lookup = build_archive_lookup(calc_data)
     if model_ref not in calc_lookup:
         raise ValueError(f"Could not resolve table model {model_ref} in CalculationEngine")
     _, model_obj = calc_lookup[model_ref]
+
+    if clone_model:
+        old_model_id = model_ref
+        new_model_id = clone_archive_basic(old_model_id)
+        target_table_obj["tableModel"]["identifier"] = new_model_id
+        calc_component.setdefault("objectUuidMapEntries", [])
+        ensure_uuid_entry(calc_component["objectUuidMapEntries"], new_model_id)
+        model_ref = new_model_id
+        _, model_obj = calc_lookup[model_ref]
+        base_store_clone = model_obj.get("baseDataStore", {})
+
+        def clone_base_ref(field: str) -> None:
+            ref = base_store_clone.get(field, {})
+            oid = ref.get("identifier")
+            if oid:
+                ref["identifier"] = clone_archive_basic(oid)
+
+        for field_name in (
+            "columnHeaders",
+            "commentStorageTable",
+            "conditionalstyletable",
+            "controlCellSpecTable",
+            "formatTable",
+            "formatTablePreBnc",
+            "formulaErrorTable",
+            "formulaTable",
+            "importWarningSetTable",
+            "multipleChoiceListFormatTable",
+            "stringTable",
+        ):
+            clone_base_ref(field_name)
+
+        if "rowHeaders" in base_store_clone:
+            row_headers = base_store_clone["rowHeaders"]
+            if isinstance(row_headers, dict) and "identifier" in row_headers:
+                row_headers["identifier"] = clone_archive_basic(row_headers["identifier"])
+            if isinstance(row_headers, dict):
+                for bucket in row_headers.get("buckets", []):
+                    bid = bucket.get("identifier")
+                    if bid:
+                        bucket["identifier"] = clone_archive_basic(bid)
+
+        if "tiles" in base_store_clone:
+            for tile_entry in base_store_clone.get("tiles", {}).get("tiles", []):
+                tid = tile_entry.get("tile", {}).get("identifier")
+                if tid:
+                    tile_entry["tile"]["identifier"] = clone_archive_basic(tid)
+
+        rich_old = base_store_clone.get("richTextTable", {}).get("identifier")
+        if rich_old:
+            rich_new = clone_archive_basic(rich_old)
+            base_store_clone["richTextTable"]["identifier"] = rich_new
+            _, rich_arch, rich_obj = tables_lookup[rich_new]
+            for entry in rich_obj.get("entries", []):
+                payload_old = entry.get("richTextPayload", {}).get("identifier")
+                if not payload_old:
+                    continue
+                payload_new = clone_archive_basic(payload_old)
+                entry["richTextPayload"]["identifier"] = payload_new
+                payload_loc = locate_archive(payload_new)
+                if not payload_loc:
+                    continue
+                _, _, payload_arch, payload_obj = payload_loc
+                storage_old = payload_obj.get("storage", {}).get("identifier")
+                if storage_old:
+                    payload_obj["storage"]["identifier"] = clone_archive_basic(storage_old)
+                replace_identifier_refs(payload_arch, id_map)
+            replace_identifier_refs(rich_arch, id_map)
+
+        style_old = base_store_clone.get("styleTable", {}).get("identifier")
+        if style_old:
+            style_new = clone_archive_basic(style_old)
+            base_store_clone["styleTable"]["identifier"] = style_new
+            _, style_arch, style_obj = tables_lookup[style_new]
+            for entry in style_obj.get("entries", []):
+                sid = entry.get("reference", {}).get("identifier")
+                if not sid:
+                    continue
+                s_entry = stylesheet_lookup.get(sid)
+                if not s_entry:
+                    continue
+                _, s_obj = s_entry
+                if s_obj.get("_pbtype") == "TST.CellStyleArchive":
+                    entry["reference"]["identifier"] = clone_archive_basic(sid)
+
+            refs = []
+            seen_refs = set()
+            for entry in style_obj.get("entries", []):
+                sid = entry.get("reference", {}).get("identifier")
+                if sid and sid not in seen_refs:
+                    seen_refs.add(sid)
+                    refs.append(sid)
+            if style_arch.get("header", {}).get("messageInfos"):
+                style_arch["header"]["messageInfos"][0]["objectReferences"] = refs
+
+        base_uid_old = model_obj.get("baseColumnRowUids", {}).get("identifier")
+        if base_uid_old:
+            model_obj["baseColumnRowUids"]["identifier"] = clone_archive_basic(base_uid_old)
+
+        stroke_old = model_obj.get("strokeSidecar", {}).get("identifier")
+        if stroke_old:
+            stroke_new = clone_archive_basic(stroke_old)
+            model_obj["strokeSidecar"]["identifier"] = stroke_new
+            _, stroke_obj = calc_lookup[stroke_new]
+            for side_field in (
+                "topRowStrokeLayers",
+                "bottomRowStrokeLayers",
+                "leftColumnStrokeLayers",
+                "rightColumnStrokeLayers",
+            ):
+                for ref in stroke_obj.get(side_field, []):
+                    lid = ref.get("identifier")
+                    if lid:
+                        ref["identifier"] = clone_archive_basic(lid)
+
+        for cloned_id in cloned_new_ids:
+            located = locate_archive(cloned_id)
+            if not located:
+                continue
+            _, _, cloned_arch, _ = located
+            replace_identifier_refs(cloned_arch, id_map)
+        for comp in cloned_components:
+            replace_identifier_refs(comp, id_map)
 
     model_obj["numberOfRows"] = rows
     model_obj["numberOfColumns"] = cols
@@ -587,6 +826,11 @@ def add_table(
                     layer_obj, stroke_color_obj, border_width
                 )
 
+    pkg_meta["lastObjectIdentifier"] = max(
+        int(pkg_meta.get("lastObjectIdentifier", 0)),
+        int(max_id),
+    )
+
     dump_yaml(slide_path, slide_data)
     dump_yaml(calc_path, calc_data)
     dump_yaml(meta_path, metadata_data)
@@ -594,7 +838,9 @@ def add_table(
     for path, data in table_files.items():
         dump_yaml(path, data)
 
-    mode = "created new table (shared model)" if created_new_table else "updated existing table"
+    mode = "created new table (independent model)" if (created_new_table and clone_model) else (
+        "created new table (shared model)" if created_new_table else "updated existing table"
+    )
     print(f"✓ {mode}")
     print(f"  slide: {slide_id}")
     print(f"  table: {target_table_id} (seed: {seed_table_id})")
@@ -614,8 +860,10 @@ def add_table(
         print(f"  body fill styles updated: {body_fill_applied}")
     if border_color or border_width is not None:
         print(f"  border runs updated: {border_runs_touched}")
-    if created_new_table:
+    if created_new_table and not clone_model:
         print("  note: rows/text/fills are model-level and affect other tables sharing this model")
+    if clone_model:
+        print("  clone-model: enabled (model/data/style/stroke graph cloned)")
 
 
 def main() -> None:
@@ -641,6 +889,11 @@ def main() -> None:
     parser.add_argument("--body-fill", help="Body/footer fill color (hex/rgb/name)")
     parser.add_argument("--border-color", help="Border color (hex/rgb/name)")
     parser.add_argument("--border-width", type=float, help="Border width in points")
+    parser.add_argument(
+        "--clone-model",
+        action="store_true",
+        help="Clone table model/data/style/strokes for independent edits (new table only)",
+    )
     parser.add_argument("--slide", help="Slide archive ID or Slide-<id> (default: first slide)")
     parser.add_argument(
         "--in-place",
@@ -655,6 +908,8 @@ def main() -> None:
         raise ValueError("header rows/cols must be >= 0")
     if args.border_width is not None and args.border_width < 0:
         raise ValueError("border width must be >= 0")
+    if args.in_place and args.clone_model:
+        raise ValueError("--clone-model cannot be used with --in-place")
 
     add_table(
         unpacked_dir=args.unpacked_dir,
@@ -672,6 +927,7 @@ def main() -> None:
         body_fill=args.body_fill,
         border_color=args.border_color,
         border_width=args.border_width,
+        clone_model=args.clone_model,
         slide_hint=args.slide,
         in_place=args.in_place,
     )

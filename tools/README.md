@@ -72,6 +72,7 @@ keynote-parser pack ./work -o output.key
 --body-fill                     Body/footer fill color
 --border-color                  Border color
 --border-width                  Border width (points)
+--clone-model                   Independent cloned model/data/style/strokes
 --in-place                      Edit seed table instead of duplicating
 ```
 Note: v1 requires an existing table in the deck (seed table).
