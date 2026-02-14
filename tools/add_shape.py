@@ -23,6 +23,14 @@ def generate_uuid():
     return {'lower': str(random.getrandbits(64)), 'upper': str(random.getrandbits(64))}
 
 
+def opacity_value(value: str) -> float:
+    """Validate opacity argument (0.0 to 1.0)."""
+    opacity = float(value)
+    if opacity < 0.0 or opacity > 1.0:
+        raise argparse.ArgumentTypeError("opacity must be between 0.0 and 1.0")
+    return opacity
+
+
 def parse_color(color_str: str) -> dict:
     """Parse color from hex, rgb, or name."""
     if color_str.startswith('#'):
@@ -227,10 +235,26 @@ def create_shape_archives(shape_id: str, style_id: str, caption_id: str, title_i
                          slide_id: str, stylesheet_id: str,
                          x: float, y: float, width: float, height: float,
                          path_elements: list, color: dict,
-                         stroke_width: float = 0, stroke_color: dict = None) -> list:
+                         stroke_width: float = 0, stroke_color: dict = None,
+                         opacity: float = 1.0) -> list:
     """Create archives for a shape."""
     if stroke_color is None:
         stroke_color = parse_color('black')
+
+    shape_properties = {
+        'fill': {'color': color},
+        'stroke': {
+            'cap': 'ButtCap', 'join': 'MiterJoin', 'miterLimit': 4.0,
+            'width': stroke_width,
+            'color': stroke_color,
+            'pattern': {'type': 'TSDSolidPattern', 'count': 0, 'phase': 0.0,
+                       'pattern': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+        }
+    }
+    override_count = 2 if stroke_width > 0 else 1
+    if opacity != 1.0:
+        shape_properties['opacity'] = opacity
+        override_count += 1
     
     caption = {
         'header': {'_pbtype': 'TSP.ArchiveInfo', 'identifier': caption_id,
@@ -249,17 +273,8 @@ def create_shape_archives(shape_id: str, style_id: str, caption_id: str, title_i
                    'messageInfos': [{'type': 3015, 'version': [1, 0, 5]}]},
         'objects': [{
             '_pbtype': 'TSD.ShapeStyleArchive',
-            'overrideCount': 2 if stroke_width > 0 else 1,
-            'shapeProperties': {
-                'fill': {'color': color},
-                'stroke': {
-                    'cap': 'ButtCap', 'join': 'MiterJoin', 'miterLimit': 4.0,
-                    'width': stroke_width,
-                    'color': stroke_color,
-                    'pattern': {'type': 'TSDSolidPattern', 'count': 0, 'phase': 0.0,
-                               'pattern': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
-                }
-            },
+            'overrideCount': override_count,
+            'shapeProperties': shape_properties,
             'super': {'stylesheet': {'identifier': stylesheet_id}}
         }]
     }
@@ -344,7 +359,8 @@ def update_metadata(unpacked_dir: Path, slide_id: str, new_ids: list) -> None:
 def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float, 
               width: float, height: float, color_str: str = 'blue',
               x2: float = None, y2: float = None, radius: float = 20,
-              stroke_width: float = 0.0, stroke_color_str: str = 'black') -> None:
+              stroke_width: float = 0.0, stroke_color_str: str = 'black',
+              opacity: float = 1.0) -> None:
     unpacked_dir = Path(unpacked_dir)
     color = parse_color(color_str)
     stroke_color = parse_color(stroke_color_str)
@@ -385,6 +401,7 @@ def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float,
     print(f"  Color: RGB({color['r']:.2f}, {color['g']:.2f}, {color['b']:.2f})")
     print(f"  Stroke width: {stroke_width}")
     print(f"  Stroke color: RGB({stroke_color['r']:.2f}, {stroke_color['g']:.2f}, {stroke_color['b']:.2f})")
+    print(f"  Opacity: {opacity:.2f}")
     
     stylesheet_id = find_stylesheet_id(unpacked_dir)
     slide_info = find_slide_info(unpacked_dir)
@@ -401,7 +418,7 @@ def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float,
     archives = create_shape_archives(
         shape_id, style_id, caption_id, title_id,
         slide_info['id'], stylesheet_id,
-        x, y, width, height, path_elements, color, stroke_width, stroke_color
+        x, y, width, height, path_elements, color, stroke_width, stroke_color, opacity
     )
     
     slide_info['data']['chunks'][0]['archives'].extend(archives)
@@ -441,10 +458,12 @@ Shape types:
     parser.add_argument('--color', '-c', default='blue', help='Fill color')
     parser.add_argument('--stroke-width', type=float, default=0.0, help='Stroke width (0 disables visible border)')
     parser.add_argument('--stroke-color', default='black', help='Stroke color')
+    parser.add_argument('--opacity', type=opacity_value, default=1.0, help='Opacity (0.0-1.0)')
     
     args = parser.parse_args()
     add_shape(args.unpacked_dir, args.type, args.x, args.y, args.width, args.height,
-              args.color, args.x2, args.y2, args.radius, args.stroke_width, args.stroke_color)
+              args.color, args.x2, args.y2, args.radius,
+              args.stroke_width, args.stroke_color, args.opacity)
 
 
 if __name__ == '__main__':
