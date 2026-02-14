@@ -1954,32 +1954,166 @@ fn native_resize_object(
 }
 
 fn run_object_reorder(args: &ObjectReorderArgs) -> Result<()> {
-    let mut tool_args = vec![args.unpacked_dir.display().to_string()];
-    if args.list {
-        tool_args.push("--list".to_string());
+    native_reorder_objects(
+        &args.unpacked_dir,
+        args.list,
+        args.object_id.as_deref(),
+        args.to_front,
+        args.to_back,
+        args.index,
+        args.swap.as_ref(),
+    )
+}
+
+fn find_slide_archive(data: &mut Value) -> Option<&mut Value> {
+    if let Some(chunks) = data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
+                for archive in archives {
+                    if let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) {
+                        for obj in objects {
+                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("KN.SlideArchive") {
+                                return Some(obj);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
-    if let Some(object_id) = &args.object_id {
-        tool_args.push("--id".to_string());
-        tool_args.push(object_id.clone());
+    None
+}
+
+fn native_reorder_objects(
+    unpacked_dir: &Path,
+    list: bool,
+    obj_id: Option<&str>,
+    to_front: bool,
+    to_back: bool,
+    index: Option<i32>,
+    swap: Option<&Vec<String>>,
+) -> Result<()> {
+    let index_dir = unpacked_dir.join("Index");
+    let slide_path = std::fs::read_dir(&index_dir)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .find(|p| p.file_name()
+            .and_then(|n| n.to_str())
+            .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
+            .unwrap_or(false))
+        .ok_or_else(|| anyhow::anyhow!("No slide file found"))?;
+    
+    let content = std::fs::read_to_string(&slide_path)?;
+    let mut data: Value = serde_yaml::from_str(&content)?;
+    
+    // List mode
+    if list || (obj_id.is_none() && swap.is_none()) {
+        let slide_obj = find_slide_archive(&mut data)
+            .ok_or_else(|| anyhow::anyhow!("No SlideArchive found"))?;
+        
+        if let Some(z_order) = slide_obj.get("drawablesZOrder").and_then(|z| z.as_sequence()) {
+            println!("Objects in z-order (0=back, {}=front):\n", z_order.len().saturating_sub(1));
+            println!("{:<6} {:<12} Type", "Index", "ID");
+            println!("{}", "-".repeat(40));
+            
+            for (i, item) in z_order.iter().enumerate() {
+                let id = item.get("identifier")
+                    .map(|v| match v {
+                        Value::Number(n) => n.to_string(),
+                        Value::String(s) => s.clone(),
+                        _ => "?".to_string(),
+                    })
+                    .unwrap_or_else(|| "?".to_string());
+                println!("{:<6} {:<12}", i, id);
+            }
+        }
+        return Ok(());
     }
-    if args.to_front {
-        tool_args.push("--to-front".to_string());
+    
+    // Swap mode
+    if let Some(ids) = swap {
+        if ids.len() != 2 {
+            bail!("--swap requires exactly 2 IDs");
+        }
+        let slide_obj = find_slide_archive(&mut data)
+            .ok_or_else(|| anyhow::anyhow!("No SlideArchive found"))?;
+        
+        if let Some(z_order) = slide_obj.get_mut("drawablesZOrder").and_then(|z| z.as_sequence_mut()) {
+            let mut idx1: Option<usize> = None;
+            let mut idx2: Option<usize> = None;
+            
+            for (i, item) in z_order.iter().enumerate() {
+                let id = item.get("identifier")
+                    .map(|v| match v {
+                        Value::Number(n) => n.to_string(),
+                        Value::String(s) => s.clone(),
+                        _ => String::new(),
+                    })
+                    .unwrap_or_default();
+                
+                if id == ids[0] { idx1 = Some(i); }
+                if id == ids[1] { idx2 = Some(i); }
+            }
+            
+            match (idx1, idx2) {
+                (Some(i1), Some(i2)) => {
+                    z_order.swap(i1, i2);
+                    let yaml_str = serde_yaml::to_string(&data)?;
+                    std::fs::write(&slide_path, yaml_str)?;
+                    println!("✓ Swapped {} (now at {}) and {} (now at {})", ids[0], i2, ids[1], i1);
+                }
+                (None, _) => bail!("Object {} not found", ids[0]),
+                (_, None) => bail!("Object {} not found", ids[1]),
+            }
+        }
+        return Ok(());
     }
-    if args.to_back {
-        tool_args.push("--to-back".to_string());
+    
+    // Move mode (requires obj_id)
+    let target_id = obj_id.ok_or_else(|| anyhow::anyhow!("--id required for move operations"))?;
+    let slide_obj = find_slide_archive(&mut data)
+        .ok_or_else(|| anyhow::anyhow!("No SlideArchive found"))?;
+    
+    if let Some(z_order) = slide_obj.get_mut("drawablesZOrder").and_then(|z| z.as_sequence_mut()) {
+        // Find object index
+        let mut found_idx: Option<usize> = None;
+        for (i, item) in z_order.iter().enumerate() {
+            let id = item.get("identifier")
+                .map(|v| match v {
+                    Value::Number(n) => n.to_string(),
+                    Value::String(s) => s.clone(),
+                    _ => String::new(),
+                })
+                .unwrap_or_default();
+            if id == target_id {
+                found_idx = Some(i);
+                break;
+            }
+        }
+        
+        let idx = found_idx.ok_or_else(|| anyhow::anyhow!("Object {} not found in z-order", target_id))?;
+        let item = z_order.remove(idx);
+        
+        let new_idx = if to_front {
+            z_order.len()
+        } else if to_back {
+            0
+        } else if let Some(i) = index {
+            (i as usize).min(z_order.len())
+        } else {
+            bail!("Specify --to-front, --to-back, or --index");
+        };
+        
+        z_order.insert(new_idx, item);
+        
+        let yaml_str = serde_yaml::to_string(&data)?;
+        std::fs::write(&slide_path, yaml_str)?;
+        
+        let action = if to_front { "front" } else if to_back { "back" } else { "index" };
+        println!("✓ Moved {} to {} (index {})", target_id, action, new_idx);
     }
-    if let Some(index) = args.index {
-        tool_args.push("--index".to_string());
-        tool_args.push(index.to_string());
-    }
-    if let Some(swap) = &args.swap
-        && swap.len() == 2
-    {
-        tool_args.push("--swap".to_string());
-        tool_args.push(swap[0].clone());
-        tool_args.push(swap[1].clone());
-    }
-    run_python_tool("reorder_objects.py", &tool_args)
+    
+    Ok(())
 }
 
 fn run_slide_inspect(args: &SlideInspectArgs) -> Result<()> {
