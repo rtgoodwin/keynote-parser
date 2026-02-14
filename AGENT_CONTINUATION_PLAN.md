@@ -272,3 +272,34 @@ Current best known working artifact:
 - `/private/tmp/SINGLE_SLIDE_BLANK_v22_body_single_drop_layer.key`
 - `/private/tmp/SINGLE_SLIDE_BLANK_v22_body_single_drop_layer` (unpacked)
 - Archive count reduced to `533` from native blank `926`
+
+### 2026-02-14 Add-Text Metadata Isolation (UUIDs vs externalReferences)
+
+Context:
+- Added new slide-local text archives in `Slide-4061487.iwa.yaml` (`4061977`-`4061980`).
+- Pack succeeded, but Keynote crashed on open.
+- Investigated `Index/Metadata.iwa.yaml`, slide component `identifier: 4061487` (`locator: Slide-4061487`).
+
+Observed pattern from native `title_only` vs minimal `v22`:
+- `title_only` adds two slide component external refs not present in `v22`:
+  - `(componentIdentifier=4061725, objectIdentifier=4060468)`
+  - `(componentIdentifier=4061725, objectIdentifier=4061073)`
+- `title_only` also has extra `objectUuidMapEntries` under the slide component:
+  - `4061494`, `4061496`, `4061497`, `4061499`
+
+Isolation matrix (from `/tmp/v13_add_text`):
+- `uuidonly` (added UUID map entries for `4061977`-`4061980`, no new external refs): **FAIL**
+- `extonly` (added external refs, no UUID map additions): **PASS**
+- `both` (external refs + UUID map additions): **PASS**
+
+Ref-specific matrix:
+- `ext_1073` only: **PASS**
+- `ext_0468` only: **FAIL**
+- `ext_1022` only: **FAIL**
+- `ext_1073_0468`: **PASS**
+- `ext_1073_1022`: **PASS**
+
+Conclusion:
+- For open-time stability, **externalReferences are the critical requirement**.
+- In this case, registering the text shape style dependency (`4061073`) in the slide component external refs is the key fix.
+- `objectUuidMapEntries` appear **not required for initial open**, but still likely important for long-term Keynote bookkeeping/collab/save behavior.
