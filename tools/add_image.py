@@ -16,6 +16,7 @@ Example:
 import argparse
 import hashlib
 import base64
+import copy
 import random
 import shutil
 import yaml
@@ -29,6 +30,14 @@ def generate_uuid():
         'lower': str(random.getrandbits(64)),
         'upper': str(random.getrandbits(64))
     }
+
+
+def opacity_value(value: str) -> float:
+    """Validate opacity argument (0.0 to 1.0)."""
+    opacity = float(value)
+    if opacity < 0.0 or opacity > 1.0:
+        raise argparse.ArgumentTypeError("opacity must be between 0.0 and 1.0")
+    return opacity
 
 
 def get_image_info(image_path: Path) -> dict:
@@ -71,6 +80,37 @@ def find_media_style_id(unpacked_dir: Path) -> str:
                 if obj.get('_pbtype') == 'TSD.MediaStyleArchive':
                     return arch['header'].get('identifier')
     return None
+
+
+def find_stylesheet_archive_by_id(unpacked_dir: Path, archive_id: str) -> dict:
+    """Find an archive in DocumentStylesheet by ID."""
+    stylesheet_path = unpacked_dir / "Index/DocumentStylesheet.iwa.yaml"
+    stylesheet = yaml.safe_load(stylesheet_path.read_text())
+
+    for chunk in stylesheet.get('chunks', []):
+        for arch in chunk.get('archives', []):
+            if arch.get('header', {}).get('identifier') == archive_id:
+                return copy.deepcopy(arch)
+    return None
+
+
+def create_media_style_opacity_override(base_style_archive: dict, new_style_id: str,
+                                        opacity: float) -> dict:
+    """Clone a media style archive and override opacity."""
+    style_archive = copy.deepcopy(base_style_archive)
+    style_archive['header']['identifier'] = new_style_id
+
+    if not style_archive.get('objects'):
+        return style_archive
+
+    style_obj = style_archive['objects'][0]
+    media_props = style_obj.setdefault('mediaProperties', {})
+    had_opacity = 'opacity' in media_props
+    media_props['opacity'] = opacity
+    if not had_opacity:
+        style_obj['overrideCount'] = style_obj.get('overrideCount', 0) + 1
+
+    return style_archive
 
 
 def find_stylesheet_id(unpacked_dir: Path) -> str:
@@ -152,7 +192,8 @@ def register_image_data(unpacked_dir: Path, data_id: str, image_info: dict, file
 def create_image_archive(image_id: str, caption_id: str, title_id: str,
                         data_id: str, slide_id: str, style_id: str,
                         x: float, y: float, width: float, height: float,
-                        orig_width: float, orig_height: float) -> list:
+                        orig_width: float, orig_height: float,
+                        angle: float = 0.0) -> list:
     """Create ImageArchive structure."""
     
     # Caption standin
@@ -199,7 +240,7 @@ def create_image_archive(image_id: str, caption_id: str, title_id: str,
                 'caption': {'identifier': caption_id},
                 'captionHidden': False,
                 'geometry': {
-                    'angle': 0.0,
+                    'angle': angle,
                     'flags': 3,
                     'position': {'x': x, 'y': y},
                     'size': {'height': height, 'width': width}
@@ -237,7 +278,8 @@ def update_slide(slide_data: dict, image_id: str) -> None:
 
 
 def update_metadata_refs(unpacked_dir: Path, slide_id: str, new_ids: list, 
-                         style_id: str, stylesheet_id: str) -> None:
+                         style_id: str, stylesheet_id: str,
+                         add_style_external_ref: bool = True) -> None:
     """Update Metadata with UUIDs and external refs."""
     metadata_path = unpacked_dir / "Index/Metadata.iwa.yaml"
     metadata = yaml.safe_load(metadata_path.read_text())
@@ -260,12 +302,13 @@ def update_metadata_refs(unpacked_dir: Path, slide_id: str, new_ids: list,
                             
                             if 'externalReferences' not in comp:
                                 comp['externalReferences'] = []
-                            ref = {
-                                'componentIdentifier': stylesheet_id,
-                                'objectIdentifier': style_id
-                            }
-                            if ref not in comp['externalReferences']:
-                                comp['externalReferences'].append(ref)
+                            if add_style_external_ref:
+                                ref = {
+                                    'componentIdentifier': stylesheet_id,
+                                    'objectIdentifier': style_id
+                                }
+                                if ref not in comp['externalReferences']:
+                                    comp['externalReferences'].append(ref)
                             break
     
     metadata_path.write_text(yaml.dump(metadata, default_flow_style=False,
@@ -273,7 +316,8 @@ def update_metadata_refs(unpacked_dir: Path, slide_id: str, new_ids: list,
 
 
 def add_image(unpacked_dir: str, image_path: str, x: float = 200, y: float = 200,
-              width: float = None, height: float = None) -> None:
+              width: float = None, height: float = None,
+              opacity: float = 1.0, angle: float = 0.0) -> None:
     """Add an image to an unpacked Keynote presentation."""
     unpacked_dir = Path(unpacked_dir)
     image_path = Path(image_path)
@@ -299,6 +343,8 @@ def add_image(unpacked_dir: str, image_path: str, x: float = 200, y: float = 200
     
     print(f"  Display size: {width:.0f}x{height:.0f}")
     print(f"  Position: ({x}, {y})")
+    print(f"  Opacity: {opacity:.2f}")
+    print(f"  Angle: {angle:.2f}°")
     
     # Find required IDs
     style_id = find_media_style_id(unpacked_dir)
@@ -310,11 +356,28 @@ def add_image(unpacked_dir: str, image_path: str, x: float = 200, y: float = 200
     
     # Generate new IDs
     max_id = find_max_id(unpacked_dir)
+    style_override_archive = None
+    style_for_image = style_id
+    add_style_external_ref = True
+    if opacity != 1.0:
+        style_override_id = str(max_id + 1)
+        max_id += 1
+        base_style_archive = find_stylesheet_archive_by_id(unpacked_dir, style_id)
+        if not base_style_archive:
+            raise ValueError(f"Could not find media style archive {style_id} in stylesheet")
+        style_override_archive = create_media_style_opacity_override(
+            base_style_archive, style_override_id, opacity
+        )
+        style_for_image = style_override_id
+        add_style_external_ref = False
+
     data_id = str(max_id + 1)
     image_id = str(max_id + 2)
     caption_id = str(max_id + 3)
     title_id = str(max_id + 4)
     new_ids = [image_id, caption_id, title_id]
+    if style_override_archive:
+        new_ids.insert(0, style_for_image)
     
     # Copy image to Data folder
     dest_filename = copy_image_to_data(unpacked_dir, image_path, data_id)
@@ -325,9 +388,11 @@ def add_image(unpacked_dir: str, image_path: str, x: float = 200, y: float = 200
     
     # Create archives
     archives = create_image_archive(
-        image_id, caption_id, title_id, data_id, slide_info['id'], style_id,
-        x, y, width, height, image_info['width'], image_info['height']
+        image_id, caption_id, title_id, data_id, slide_info['id'], style_for_image,
+        x, y, width, height, image_info['width'], image_info['height'], angle
     )
+    if style_override_archive:
+        archives.insert(0, style_override_archive)
     
     # Add to slide
     slide_info['data']['chunks'][0]['archives'].extend(archives)
@@ -336,7 +401,10 @@ def add_image(unpacked_dir: str, image_path: str, x: float = 200, y: float = 200
                                              allow_unicode=True, sort_keys=False, width=1000000))
     
     # Update metadata
-    update_metadata_refs(unpacked_dir, slide_info['id'], new_ids, style_id, stylesheet_id)
+    update_metadata_refs(
+        unpacked_dir, slide_info['id'], new_ids, style_id, stylesheet_id,
+        add_style_external_ref
+    )
     
     print("✓ Image added successfully!")
 
@@ -349,9 +417,15 @@ def main():
     parser.add_argument('--y', type=float, default=200, help='Y position')
     parser.add_argument('--width', type=float, default=None, help='Display width')
     parser.add_argument('--height', type=float, default=None, help='Display height')
+    parser.add_argument('--opacity', type=opacity_value, default=1.0, help='Opacity (0.0-1.0)')
+    parser.add_argument('--angle', '--rotation', dest='angle', type=float, default=0.0,
+                        help='Rotation angle in degrees')
     
     args = parser.parse_args()
-    add_image(args.unpacked_dir, args.image, args.x, args.y, args.width, args.height)
+    add_image(
+        args.unpacked_dir, args.image, args.x, args.y,
+        args.width, args.height, args.opacity, args.angle
+    )
 
 
 if __name__ == '__main__':

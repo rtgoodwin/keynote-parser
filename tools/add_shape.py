@@ -236,7 +236,7 @@ def create_shape_archives(shape_id: str, style_id: str, caption_id: str, title_i
                          x: float, y: float, width: float, height: float,
                          path_elements: list, color: dict,
                          stroke_width: float = 0, stroke_color: dict = None,
-                         opacity: float = 1.0) -> list:
+                         opacity: float = 1.0, angle: float = 0.0) -> list:
     """Create archives for a shape."""
     if stroke_color is None:
         stroke_color = parse_color('black')
@@ -300,7 +300,7 @@ def create_shape_archives(shape_id: str, style_id: str, caption_id: str, title_i
                 'caption': {'identifier': caption_id},
                 'captionHidden': False,
                 'geometry': {
-                    'angle': 0.0, 'flags': 3,
+                    'angle': angle, 'flags': 3,
                     'position': {'x': x, 'y': y},
                     'size': {'height': height, 'width': width}
                 },
@@ -360,7 +360,7 @@ def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float,
               width: float, height: float, color_str: str = 'blue',
               x2: float = None, y2: float = None, radius: float = 20,
               stroke_width: float = 0.0, stroke_color_str: str = 'black',
-              opacity: float = 1.0) -> None:
+              opacity: float = 1.0, angle: float = 0.0) -> None:
     unpacked_dir = Path(unpacked_dir)
     color = parse_color(color_str)
     stroke_color = parse_color(stroke_color_str)
@@ -402,6 +402,7 @@ def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float,
     print(f"  Stroke width: {stroke_width}")
     print(f"  Stroke color: RGB({stroke_color['r']:.2f}, {stroke_color['g']:.2f}, {stroke_color['b']:.2f})")
     print(f"  Opacity: {opacity:.2f}")
+    print(f"  Angle: {angle:.2f}°")
     
     stylesheet_id = find_stylesheet_id(unpacked_dir)
     slide_info = find_slide_info(unpacked_dir)
@@ -418,7 +419,7 @@ def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float,
     archives = create_shape_archives(
         shape_id, style_id, caption_id, title_id,
         slide_info['id'], stylesheet_id,
-        x, y, width, height, path_elements, color, stroke_width, stroke_color, opacity
+        x, y, width, height, path_elements, color, stroke_width, stroke_color, opacity, angle
     )
     
     slide_info['data']['chunks'][0]['archives'].extend(archives)
@@ -459,11 +460,13 @@ Shape types:
     parser.add_argument('--stroke-width', type=float, default=0.0, help='Stroke width (0 disables visible border)')
     parser.add_argument('--stroke-color', default='black', help='Stroke color')
     parser.add_argument('--opacity', type=opacity_value, default=1.0, help='Opacity (0.0-1.0)')
+    parser.add_argument('--angle', '--rotation', dest='angle', type=float, default=0.0,
+                        help='Rotation angle in degrees')
     
     args = parser.parse_args()
     add_shape(args.unpacked_dir, args.type, args.x, args.y, args.width, args.height,
               args.color, args.x2, args.y2, args.radius,
-              args.stroke_width, args.stroke_color, args.opacity)
+              args.stroke_width, args.stroke_color, args.opacity, args.angle)
 
 
 if __name__ == '__main__':

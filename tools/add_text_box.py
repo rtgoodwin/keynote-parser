@@ -18,6 +18,7 @@ Examples:
 """
 
 import argparse
+import copy
 import random
 import yaml
 from pathlib import Path
@@ -58,6 +59,14 @@ def generate_uuid():
         'lower': str(random.getrandbits(64)),
         'upper': str(random.getrandbits(64))
     }
+
+
+def opacity_value(value: str) -> float:
+    """Validate opacity argument (0.0 to 1.0)."""
+    opacity = float(value)
+    if opacity < 0.0 or opacity > 1.0:
+        raise argparse.ArgumentTypeError("opacity must be between 0.0 and 1.0")
+    return opacity
 
 
 def find_max_id(unpacked_dir: Path) -> int:
@@ -101,6 +110,49 @@ def find_style_ids(unpacked_dir: Path, para_style_override: str = None) -> dict:
     return result
 
 
+def find_stylesheet_archive_by_id(unpacked_dir: Path, archive_id: str) -> dict:
+    """Find and return an archive from DocumentStylesheet by identifier."""
+    stylesheet_path = unpacked_dir / "Index/DocumentStylesheet.iwa.yaml"
+    stylesheet = yaml.safe_load(stylesheet_path.read_text())
+
+    for chunk in stylesheet.get('chunks', []):
+        for arch in chunk.get('archives', []):
+            if arch.get('header', {}).get('identifier') == archive_id:
+                return copy.deepcopy(arch)
+    return None
+
+
+def extract_object_refs(archive: dict) -> list:
+    """Extract objectReferences from archive header messageInfos."""
+    refs = []
+    for msg in archive.get('header', {}).get('messageInfos', []):
+        refs.extend(msg.get('objectReferences', []))
+    return refs
+
+
+def create_text_style_opacity_override(base_style_archive: dict, new_style_id: str,
+                                       opacity: float) -> dict:
+    """Clone a text box style archive and override opacity."""
+    style_archive = copy.deepcopy(base_style_archive)
+    style_archive['header']['identifier'] = new_style_id
+
+    if not style_archive.get('objects'):
+        return style_archive
+
+    style_obj = style_archive['objects'][0]
+    super_obj = style_obj.setdefault('super', {})
+    shape_props = super_obj.setdefault('shapeProperties', {})
+    had_opacity = 'opacity' in shape_props
+    shape_props['opacity'] = opacity
+
+    if not had_opacity:
+        style_obj['overrideCount'] = style_obj.get('overrideCount', 0) + 1
+        if 'overrideCount' in super_obj:
+            super_obj['overrideCount'] = super_obj.get('overrideCount', 0) + 1
+
+    return style_archive
+
+
 def find_slide_info(unpacked_dir: Path) -> dict:
     """Find the main slide file and its archive ID."""
     for yaml_file in unpacked_dir.glob("Index/Slide-*.yaml"):
@@ -119,7 +171,7 @@ def find_slide_info(unpacked_dir: Path) -> dict:
 
 def create_text_box_archives(text: str, x: float, y: float, width: float, height: float,
                              storage_id: str, shape_id: str, caption_id: str, title_id: str,
-                             slide_id: str, styles: dict) -> list:
+                             slide_id: str, styles: dict, angle: float = 0.0) -> list:
     """Create the archive structures for a text box."""
     
     # StorageArchive - contains the text
@@ -213,7 +265,7 @@ def create_text_box_archives(text: str, x: float, y: float, width: float, height
                     'caption': {'identifier': caption_id},
                     'captionHidden': False,
                     'geometry': {
-                        'angle': 0.0,
+                        'angle': angle,
                         'flags': 3,
                         'position': {'x': x, 'y': y},
                         'size': {'height': height, 'width': width}
@@ -254,7 +306,8 @@ def update_slide(slide_data: dict, shape_id: str) -> None:
                     return
 
 
-def update_metadata(unpacked_dir: Path, slide_id: str, new_ids: list, styles: dict) -> None:
+def update_metadata(unpacked_dir: Path, slide_id: str, new_ids: list,
+                    stylesheet_id: str, external_style_refs: list) -> None:
     """Update Metadata.iwa with UUIDs and external references."""
     metadata_path = unpacked_dir / "Index/Metadata.iwa.yaml"
     metadata = yaml.safe_load(metadata_path.read_text())
@@ -264,7 +317,7 @@ def update_metadata(unpacked_dir: Path, slide_id: str, new_ids: list, styles: di
             for obj in arch.get('objects', []):
                 if obj.get('_pbtype') == 'TSP.PackageMetadata':
                     # Update lastObjectIdentifier
-                    obj['lastObjectIdentifier'] = max(new_ids)
+                    obj['lastObjectIdentifier'] = max(int(x) for x in new_ids)
                     
                     # Find the slide component and add UUIDs + external refs
                     for comp in obj.get('components', []):
@@ -281,11 +334,10 @@ def update_metadata(unpacked_dir: Path, slide_id: str, new_ids: list, styles: di
                             # Add external references for styles
                             if 'externalReferences' not in comp:
                                 comp['externalReferences'] = []
-                            
-                            # Add refs to paragraph and list styles
-                            for style_id in [styles['paragraph_style'], styles['list_style'], styles['shape_style']]:
+
+                            for style_id in external_style_refs:
                                 ref = {
-                                    'componentIdentifier': styles['stylesheet'],
+                                    'componentIdentifier': stylesheet_id,
                                     'objectIdentifier': style_id
                                 }
                                 if ref not in comp['externalReferences']:
@@ -306,7 +358,8 @@ def list_styles():
 
 
 def add_text_box(unpacked_dir: str, text: str, x: float = 200, y: float = 300,
-                 width: float = 400, height: float = 100, style: str = 'body') -> None:
+                 width: float = 400, height: float = 100, style: str = 'body',
+                 opacity: float = 1.0, angle: float = 0.0) -> None:
     """Add a text box to an unpacked Keynote presentation."""
     unpacked_dir = Path(unpacked_dir)
     
@@ -327,6 +380,8 @@ def add_text_box(unpacked_dir: str, text: str, x: float = 200, y: float = 300,
     print(f"  Text: '{text[:50]}{'...' if len(text) > 50 else ''}'")
     print(f"  Style: {style} ({style_desc})")
     print(f"  Position: ({x}, {y}), Size: {width}x{height}")
+    print(f"  Opacity: {opacity:.2f}")
+    print(f"  Angle: {angle:.2f}°")
     
     # Find style IDs
     styles = find_style_ids(unpacked_dir, para_style)
@@ -338,18 +393,42 @@ def add_text_box(unpacked_dir: str, text: str, x: float = 200, y: float = 300,
     
     # Generate new IDs
     max_id = find_max_id(unpacked_dir)
+    style_override_archive = None
+    style_for_shape = styles['shape_style']
+    external_style_refs = [styles['paragraph_style'], styles['list_style'], styles['shape_style']]
+
+    if opacity != 1.0:
+        style_override_id = str(max_id + 1)
+        max_id += 1
+        base_style_archive = find_stylesheet_archive_by_id(unpacked_dir, styles['shape_style'])
+        if not base_style_archive:
+            raise ValueError(f"Could not find shape style archive {styles['shape_style']} in stylesheet")
+        style_override_archive = create_text_style_opacity_override(
+            base_style_archive, style_override_id, opacity
+        )
+        style_for_shape = style_override_id
+        external_style_refs = [styles['paragraph_style'], styles['list_style']]
+        external_style_refs.extend(extract_object_refs(style_override_archive))
+
     storage_id = str(max_id + 1)
     shape_id = str(max_id + 2)
     caption_id = str(max_id + 3)
     title_id = str(max_id + 4)
     new_ids = [storage_id, shape_id, caption_id, title_id]
+    if style_override_archive:
+        new_ids.insert(0, style_for_shape)
+
+    styles_for_shape = dict(styles)
+    styles_for_shape['shape_style'] = style_for_shape
     
     # Create archives
     archives = create_text_box_archives(
         text, x, y, width, height,
         storage_id, shape_id, caption_id, title_id,
-        slide_info['id'], styles
+        slide_info['id'], styles_for_shape, angle
     )
+    if style_override_archive:
+        archives.insert(0, style_override_archive)
     
     # Add archives to slide file
     slide_info['data']['chunks'][0]['archives'].extend(archives)
@@ -362,7 +441,11 @@ def add_text_box(unpacked_dir: str, text: str, x: float = 200, y: float = 300,
                                              allow_unicode=True, sort_keys=False, width=1000000))
     
     # Update Metadata.iwa
-    update_metadata(unpacked_dir, slide_info['id'], new_ids, styles)
+    dedup_external_refs = sorted(set(external_style_refs), key=lambda s: int(s))
+    update_metadata(
+        unpacked_dir, slide_info['id'], new_ids,
+        styles['stylesheet'], dedup_external_refs
+    )
     
     print("✓ Text box added successfully!")
 
@@ -390,6 +473,9 @@ Or use a numeric style ID from the stylesheet.
     parser.add_argument('--width', type=float, default=400, help='Width (default: 400)')
     parser.add_argument('--height', type=float, default=100, help='Height (default: 100)')
     parser.add_argument('--style', default='body', help='Style preset or ID (default: body)')
+    parser.add_argument('--opacity', type=opacity_value, default=1.0, help='Opacity (0.0-1.0)')
+    parser.add_argument('--angle', '--rotation', dest='angle', type=float, default=0.0,
+                        help='Rotation angle in degrees')
     parser.add_argument('--list-styles', action='store_true', help='List available style presets')
     
     args = parser.parse_args()
@@ -402,7 +488,10 @@ Or use a numeric style ID from the stylesheet.
         parser.print_help()
         return
     
-    add_text_box(args.unpacked_dir, args.text, args.x, args.y, args.width, args.height, args.style)
+    add_text_box(
+        args.unpacked_dir, args.text, args.x, args.y, args.width, args.height,
+        args.style, args.opacity, args.angle
+    )
 
 
 if __name__ == '__main__':
