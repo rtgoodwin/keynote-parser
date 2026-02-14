@@ -1689,28 +1689,130 @@ fn run_object_delete(args: &ObjectDeleteArgs) -> Result<()> {
 }
 
 fn run_object_move(args: &ObjectMoveArgs) -> Result<()> {
-    let mut tool_args = vec![
-        args.unpacked_dir.display().to_string(),
-        "--id".to_string(),
-        args.object_id.clone(),
-    ];
-    if let Some(x) = args.x {
-        tool_args.push("--x".to_string());
-        tool_args.push(x.to_string());
+    native_move_object(
+        &args.unpacked_dir,
+        &args.object_id,
+        args.x,
+        args.y,
+        args.dx,
+        args.dy,
+    )
+}
+
+fn native_move_object(
+    unpacked_dir: &Path,
+    obj_id: &str,
+    x: Option<f64>,
+    y: Option<f64>,
+    dx: Option<f64>,
+    dy: Option<f64>,
+) -> Result<()> {
+    // Find slide file
+    let index_dir = unpacked_dir.join("Index");
+    let slide_path = std::fs::read_dir(&index_dir)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .find(|p| p.file_name()
+            .and_then(|n| n.to_str())
+            .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
+            .unwrap_or(false))
+        .ok_or_else(|| anyhow::anyhow!("No slide file found"))?;
+    
+    let content = std::fs::read_to_string(&slide_path)?;
+    let mut data: Value = serde_yaml::from_str(&content)?;
+    
+    let obj_id_int: Option<i64> = obj_id.parse().ok();
+    let mut found = false;
+    let mut old_pos = (0.0, 0.0);
+    let mut new_pos = (0.0, 0.0);
+    
+    if let Some(chunks) = data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
+                for archive in archives {
+                    let matches = archive.get("header")
+                        .and_then(|h| h.get("identifier"))
+                        .map(|i| match i {
+                            Value::Number(n) => n.as_i64() == obj_id_int,
+                            Value::String(s) => s == obj_id,
+                            _ => false,
+                        })
+                        .unwrap_or(false);
+                    
+                    if !matches {
+                        continue;
+                    }
+                    
+                    if let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) {
+                        for obj in objects {
+                            // Find geometry (handles nesting)
+                            let geometry = if let Some(g) = obj.get_mut("super")
+                                .and_then(|s| s.get_mut("geometry")) {
+                                Some(g)
+                            } else if let Some(g) = obj.get_mut("geometry") {
+                                Some(g)
+                            } else {
+                                None
+                            };
+                            
+                            if let Some(geom) = geometry {
+                                if let Some(pos) = geom.get_mut("position") {
+                                    let old_x = pos.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                    let old_y = pos.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                    old_pos = (old_x, old_y);
+                                    
+                                    // Calculate new position
+                                    let new_x = if let Some(abs_x) = x {
+                                        abs_x
+                                    } else if let Some(delta_x) = dx {
+                                        old_x + delta_x
+                                    } else {
+                                        old_x
+                                    };
+                                    
+                                    let new_y = if let Some(abs_y) = y {
+                                        abs_y
+                                    } else if let Some(delta_y) = dy {
+                                        old_y + delta_y
+                                    } else {
+                                        old_y
+                                    };
+                                    
+                                    new_pos = (new_x, new_y);
+                                    
+                                    // Update position
+                                    if let Some(pos_map) = pos.as_mapping_mut() {
+                                        pos_map.insert(
+                                            Value::String("x".to_string()),
+                                            Value::Number(new_x.into()),
+                                        );
+                                        pos_map.insert(
+                                            Value::String("y".to_string()),
+                                            Value::Number(new_y.into()),
+                                        );
+                                    }
+                                    
+                                    found = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
-    if let Some(y) = args.y {
-        tool_args.push("--y".to_string());
-        tool_args.push(y.to_string());
+    
+    if !found {
+        bail!("Object {} not found or has no geometry", obj_id);
     }
-    if let Some(dx) = args.dx {
-        tool_args.push("--dx".to_string());
-        tool_args.push(dx.to_string());
-    }
-    if let Some(dy) = args.dy {
-        tool_args.push("--dy".to_string());
-        tool_args.push(dy.to_string());
-    }
-    run_python_tool("move_object.py", &tool_args)
+    
+    // Write back
+    let yaml_str = serde_yaml::to_string(&data)?;
+    std::fs::write(&slide_path, yaml_str)?;
+    
+    println!("✓ Moved {}: ({:.1}, {:.1}) → ({:.1}, {:.1})", 
+             obj_id, old_pos.0, old_pos.1, new_pos.0, new_pos.1);
+    Ok(())
 }
 
 fn run_object_resize(args: &ObjectResizeArgs) -> Result<()> {
