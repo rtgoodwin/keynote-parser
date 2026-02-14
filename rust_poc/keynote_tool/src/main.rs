@@ -10,9 +10,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
 use clap::{Args, Parser, Subcommand};
+use image::ImageReader;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use serde_yaml::Value;
+use sha1::{Digest, Sha1};
 use tempfile::TempDir;
 use walkdir::WalkDir;
 use zip::CompressionMethod;
@@ -1365,48 +1369,25 @@ fn apply_deck_spec(spec_path: &Path, output: &Path) -> Result<()> {
 }
 
 fn run_shape_add(args: &ShapeAddArgs) -> Result<()> {
-    let mut tool_args = vec![
-        args.unpacked_dir.display().to_string(),
-        "--type".to_string(),
-        args.shape_type.clone(),
-        "--x".to_string(),
-        args.x.to_string(),
-        "--y".to_string(),
-        args.y.to_string(),
-        "--width".to_string(),
-        args.width.to_string(),
-        "--height".to_string(),
-        args.height.to_string(),
-        "--radius".to_string(),
-        args.radius.to_string(),
-        "--color".to_string(),
-        args.color.clone(),
-        "--gradient-type".to_string(),
-        args.gradient_type.clone(),
-        "--gradient-angle".to_string(),
-        args.gradient_angle.to_string(),
-        "--stroke-width".to_string(),
-        args.stroke_width.to_string(),
-        "--stroke-color".to_string(),
-        args.stroke_color.clone(),
-        "--opacity".to_string(),
-        args.opacity.to_string(),
-        "--angle".to_string(),
-        args.angle.to_string(),
-    ];
-    if let Some(x2) = args.x2 {
-        tool_args.push("--x2".to_string());
-        tool_args.push(x2.to_string());
-    }
-    if let Some(y2) = args.y2 {
-        tool_args.push("--y2".to_string());
-        tool_args.push(y2.to_string());
-    }
-    if let Some(gradient) = &args.gradient {
-        tool_args.push("--gradient".to_string());
-        tool_args.push(gradient.clone());
-    }
-    run_python_tool("add_shape.py", &tool_args)
+    native_add_shape(
+        &args.unpacked_dir,
+        &args.shape_type,
+        args.x,
+        args.y,
+        args.width,
+        args.height,
+        &args.color,
+        args.gradient.as_deref(),
+        &args.gradient_type,
+        args.gradient_angle,
+        args.x2,
+        args.y2,
+        args.radius,
+        args.stroke_width,
+        &args.stroke_color,
+        args.opacity,
+        args.angle,
+    )
 }
 
 fn run_text_add(args: &TextAddArgs) -> Result<()> {
@@ -2192,6 +2173,830 @@ fn native_add_text_box(
     Ok(())
 }
 
+fn yaml_from_json(value: serde_json::Value) -> Result<Value> {
+    serde_yaml::to_value(value).context("convert json value to yaml value")
+}
+
+fn parse_color_json(color_str: &str) -> Result<serde_json::Value> {
+    let (r, g, b) = if color_str.starts_with('#') {
+        let hex = color_str.trim_start_matches('#');
+        if hex.len() != 6 {
+            bail!("hex color must be #RRGGBB");
+        }
+        let r = u8::from_str_radix(&hex[0..2], 16).context("invalid red hex component")?;
+        let g = u8::from_str_radix(&hex[2..4], 16).context("invalid green hex component")?;
+        let b = u8::from_str_radix(&hex[4..6], 16).context("invalid blue hex component")?;
+        (r as f64 / 255.0, g as f64 / 255.0, b as f64 / 255.0)
+    } else if color_str.contains(',') {
+        let parts: Vec<&str> = color_str.split(',').map(|s| s.trim()).collect();
+        if parts.len() != 3 {
+            bail!("rgb color must be r,g,b");
+        }
+        let r = parts[0].parse::<f64>().context("invalid red component")?;
+        let g = parts[1].parse::<f64>().context("invalid green component")?;
+        let b = parts[2].parse::<f64>().context("invalid blue component")?;
+        (r, g, b)
+    } else {
+        match color_str.to_ascii_lowercase().as_str() {
+            "red" => (1.0, 0.0, 0.0),
+            "green" => (0.0, 0.7, 0.0),
+            "blue" => (0.0, 0.0, 1.0),
+            "yellow" => (1.0, 1.0, 0.0),
+            "cyan" => (0.0, 1.0, 1.0),
+            "magenta" => (1.0, 0.0, 1.0),
+            "white" => (1.0, 1.0, 1.0),
+            "black" => (0.0, 0.0, 0.0),
+            "orange" => (1.0, 0.5, 0.0),
+            "gray" => (0.5, 0.5, 0.5),
+            "purple" => (0.5, 0.0, 0.5),
+            "pink" => (1.0, 0.7, 0.7),
+            "brown" => (0.6, 0.3, 0.0),
+            _ => (0.5, 0.5, 0.5),
+        }
+    };
+    Ok(json!({
+        "a": 1.0,
+        "r": r,
+        "g": g,
+        "b": b,
+        "model": "rgb",
+        "rgbspace": "srgb"
+    }))
+}
+
+fn parse_gradient_colors_json(gradient: &str) -> Result<Vec<serde_json::Value>> {
+    let mut colors = Vec::new();
+    for part in gradient.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        colors.push(parse_color_json(part)?);
+    }
+    if colors.len() < 2 {
+        bail!("gradient requires at least 2 colors (e.g. --gradient 'red,blue')");
+    }
+    Ok(colors)
+}
+
+fn build_gradient_fill_json(
+    stop_colors: &[serde_json::Value],
+    gradient_type: &str,
+    gradient_angle_deg: f64,
+    width: f64,
+    height: f64,
+) -> serde_json::Value {
+    let mut stops = Vec::new();
+    let count = stop_colors.len();
+    for (idx, color) in stop_colors.iter().enumerate() {
+        let fraction = idx as f64 / (count.saturating_sub(1) as f64);
+        stops.push(json!({
+            "color": color,
+            "fraction": fraction,
+            "inflection": 0.5
+        }));
+    }
+
+    let mut gradient = json!({
+        "advancedGradient": false,
+        "opacity": 1.0,
+        "stops": stops,
+        "type": if gradient_type == "radial" { "Radial" } else { "Linear" }
+    });
+
+    if gradient_type == "radial" {
+        gradient["transformgradient"] = json!({
+            "start": {"x": width / 2.0, "y": height / 2.0},
+            "end": {"x": width, "y": height / 2.0},
+            "baseNaturalSize": {"width": width, "height": height}
+        });
+    } else {
+        gradient["anglegradient"] = json!({
+            "gradientangle": gradient_angle_deg.to_radians()
+        });
+    }
+
+    json!({ "gradient": gradient })
+}
+
+fn make_rect_path_json(width: f64, height: f64) -> Vec<serde_json::Value> {
+    vec![
+        json!({"points":[{"x":0.0,"y":0.0}],"type":"moveTo"}),
+        json!({"points":[{"x":width,"y":0.0}],"type":"lineTo"}),
+        json!({"points":[{"x":width,"y":height}],"type":"lineTo"}),
+        json!({"points":[{"x":0.0,"y":height}],"type":"lineTo"}),
+        json!({"type":"closeSubpath"}),
+    ]
+}
+
+fn make_oval_path_json(width: f64, height: f64) -> Vec<serde_json::Value> {
+    let k = 0.552_284_749_831_f64;
+    let cx = width / 2.0;
+    let cy = height / 2.0;
+    let rx = width / 2.0;
+    let ry = height / 2.0;
+    vec![
+        json!({"points":[{"x":cx,"y":0.0}],"type":"moveTo"}),
+        json!({"points":[
+            {"x":cx + rx*k,"y":0.0},
+            {"x":width,"y":cy - ry*k},
+            {"x":width,"y":cy}
+        ],"type":"curveTo"}),
+        json!({"points":[
+            {"x":width,"y":cy + ry*k},
+            {"x":cx + rx*k,"y":height},
+            {"x":cx,"y":height}
+        ],"type":"curveTo"}),
+        json!({"points":[
+            {"x":cx - rx*k,"y":height},
+            {"x":0.0,"y":cy + ry*k},
+            {"x":0.0,"y":cy}
+        ],"type":"curveTo"}),
+        json!({"points":[
+            {"x":0.0,"y":cy - ry*k},
+            {"x":cx - rx*k,"y":0.0},
+            {"x":cx,"y":0.0}
+        ],"type":"curveTo"}),
+        json!({"type":"closeSubpath"}),
+    ]
+}
+
+fn make_line_path_json(x2: f64, y2: f64) -> Vec<serde_json::Value> {
+    vec![
+        json!({"points":[{"x":0.0,"y":0.0}],"type":"moveTo"}),
+        json!({"points":[{"x":x2,"y":y2}],"type":"lineTo"}),
+    ]
+}
+
+fn make_roundrect_path_json(width: f64, height: f64, radius: f64) -> Vec<serde_json::Value> {
+    let r = radius.min(width / 2.0).min(height / 2.0);
+    let k = 0.552_284_749_831_f64;
+    vec![
+        json!({"points":[{"x":r,"y":0.0}],"type":"moveTo"}),
+        json!({"points":[{"x":width-r,"y":0.0}],"type":"lineTo"}),
+        json!({"points":[
+            {"x":width-r+r*k,"y":0.0},
+            {"x":width,"y":r-r*k},
+            {"x":width,"y":r}
+        ],"type":"curveTo"}),
+        json!({"points":[{"x":width,"y":height-r}],"type":"lineTo"}),
+        json!({"points":[
+            {"x":width,"y":height-r+r*k},
+            {"x":width-r+r*k,"y":height},
+            {"x":width-r,"y":height}
+        ],"type":"curveTo"}),
+        json!({"points":[{"x":r,"y":height}],"type":"lineTo"}),
+        json!({"points":[
+            {"x":r-r*k,"y":height},
+            {"x":0.0,"y":height-r+r*k},
+            {"x":0.0,"y":height-r}
+        ],"type":"curveTo"}),
+        json!({"points":[{"x":0.0,"y":r}],"type":"lineTo"}),
+        json!({"points":[
+            {"x":0.0,"y":r-r*k},
+            {"x":r-r*k,"y":0.0},
+            {"x":r,"y":0.0}
+        ],"type":"curveTo"}),
+        json!({"type":"closeSubpath"}),
+    ]
+}
+
+fn make_triangle_path_json(width: f64, height: f64) -> Vec<serde_json::Value> {
+    vec![
+        json!({"points":[{"x":width/2.0,"y":0.0}],"type":"moveTo"}),
+        json!({"points":[{"x":width,"y":height}],"type":"lineTo"}),
+        json!({"points":[{"x":0.0,"y":height}],"type":"lineTo"}),
+        json!({"type":"closeSubpath"}),
+    ]
+}
+
+fn make_star_path_json(width: f64, height: f64, points: usize) -> Vec<serde_json::Value> {
+    let mut elements: Vec<serde_json::Value> = Vec::new();
+    let cx = width / 2.0;
+    let cy = height / 2.0;
+    let outer_r = width.min(height) / 2.0;
+    let inner_r = outer_r * 0.4;
+    for i in 0..(points * 2) {
+        let angle = (i as f64 * std::f64::consts::PI / points as f64) - std::f64::consts::FRAC_PI_2;
+        let r = if i % 2 == 0 { outer_r } else { inner_r };
+        let px = cx + r * angle.cos();
+        let py = cy + r * angle.sin();
+        if i == 0 {
+            elements.push(json!({"points":[{"x":px,"y":py}],"type":"moveTo"}));
+        } else {
+            elements.push(json!({"points":[{"x":px,"y":py}],"type":"lineTo"}));
+        }
+    }
+    elements.push(json!({"type":"closeSubpath"}));
+    elements
+}
+
+fn make_arrow_path_json(width: f64, height: f64) -> Vec<serde_json::Value> {
+    let hw = height / 2.0;
+    let aw = width * 0.6;
+    vec![
+        json!({"points":[{"x":0.0,"y":hw*0.5}],"type":"moveTo"}),
+        json!({"points":[{"x":aw,"y":hw*0.5}],"type":"lineTo"}),
+        json!({"points":[{"x":aw,"y":0.0}],"type":"lineTo"}),
+        json!({"points":[{"x":width,"y":hw}],"type":"lineTo"}),
+        json!({"points":[{"x":aw,"y":height}],"type":"lineTo"}),
+        json!({"points":[{"x":aw,"y":hw*1.5}],"type":"lineTo"}),
+        json!({"points":[{"x":0.0,"y":hw*1.5}],"type":"lineTo"}),
+        json!({"type":"closeSubpath"}),
+    ]
+}
+
+fn find_stylesheet_id(unpacked_dir: &Path) -> Result<String> {
+    let stylesheet_path = unpacked_dir.join("Index/DocumentStylesheet.iwa.yaml");
+    let content = std::fs::read_to_string(&stylesheet_path)
+        .with_context(|| format!("read {}", stylesheet_path.display()))?;
+    let data: Value = serde_yaml::from_str(&content)?;
+    if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                for archive in archives {
+                    if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                        for obj in objects {
+                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("TSS.StylesheetArchive") {
+                                if let Some(id) = archive_id(archive) {
+                                    return Ok(id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    bail!("StylesheetArchive not found in DocumentStylesheet.iwa.yaml")
+}
+
+fn find_media_style_id(unpacked_dir: &Path) -> Result<String> {
+    let stylesheet_path = unpacked_dir.join("Index/DocumentStylesheet.iwa.yaml");
+    let content = std::fs::read_to_string(&stylesheet_path)
+        .with_context(|| format!("read {}", stylesheet_path.display()))?;
+    let data: Value = serde_yaml::from_str(&content)?;
+    if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                for archive in archives {
+                    if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                        for obj in objects {
+                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("TSD.MediaStyleArchive") {
+                                if let Some(id) = archive_id(archive) {
+                                    return Ok(id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    bail!("MediaStyleArchive not found in DocumentStylesheet.iwa.yaml")
+}
+
+fn create_shape_archives(
+    shape_id: &str,
+    style_id: &str,
+    caption_id: &str,
+    title_id: &str,
+    slide_id: &str,
+    stylesheet_id: &str,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    path_elements: Vec<serde_json::Value>,
+    fill: serde_json::Value,
+    stroke_width: f64,
+    stroke_color: serde_json::Value,
+    opacity: f64,
+    angle: f64,
+) -> Result<Vec<Value>> {
+    let mut shape_properties = json!({
+        "fill": fill,
+        "stroke": {
+            "cap": "ButtCap",
+            "join": "MiterJoin",
+            "miterLimit": 4.0,
+            "width": stroke_width,
+            "color": stroke_color,
+            "pattern": {
+                "type": "TSDSolidPattern",
+                "count": 0,
+                "phase": 0.0,
+                "pattern": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            }
+        }
+    });
+    let mut override_count = if stroke_width > 0.0 { 2 } else { 1 };
+    if (opacity - 1.0).abs() > f64::EPSILON {
+        shape_properties["opacity"] = json!(opacity);
+        override_count += 1;
+    }
+
+    let caption = yaml_from_json(json!({
+        "header": {
+            "_pbtype": "TSP.ArchiveInfo",
+            "identifier": caption_id,
+            "messageInfos": [{"type": 3097, "version": [10, 1, 0]}]
+        },
+        "objects": [{"_pbtype": "TSD.StandinCaptionArchive"}]
+    }))?;
+    let title = yaml_from_json(json!({
+        "header": {
+            "_pbtype": "TSP.ArchiveInfo",
+            "identifier": title_id,
+            "messageInfos": [{"type": 3097, "version": [10, 1, 0]}]
+        },
+        "objects": [{"_pbtype": "TSD.StandinCaptionArchive"}]
+    }))?;
+    let style = yaml_from_json(json!({
+        "header": {
+            "_pbtype": "TSP.ArchiveInfo",
+            "identifier": style_id,
+            "messageInfos": [{"type": 3015, "version": [1, 0, 5]}]
+        },
+        "objects": [{
+            "_pbtype": "TSD.ShapeStyleArchive",
+            "overrideCount": override_count,
+            "shapeProperties": shape_properties,
+            "super": {"stylesheet": {"identifier": stylesheet_id}}
+        }]
+    }))?;
+    let shape = yaml_from_json(json!({
+        "header": {
+            "_pbtype": "TSP.ArchiveInfo",
+            "identifier": shape_id,
+            "messageInfos": [{
+                "objectReferences": [caption_id, title_id, style_id],
+                "type": 3004,
+                "version": [1, 0, 5]
+            }]
+        },
+        "objects": [{
+            "_pbtype": "TSD.ShapeArchive",
+            "pathsource": {
+                "bezierPathSource": {
+                    "naturalSize": {"height": height, "width": width},
+                    "path": {"elements": path_elements}
+                },
+                "horizontalFlip": false,
+                "verticalFlip": false
+            },
+            "style": {"identifier": style_id},
+            "super": {
+                "aspectRatioLocked": false,
+                "caption": {"identifier": caption_id},
+                "captionHidden": false,
+                "geometry": {
+                    "angle": angle,
+                    "flags": 3,
+                    "position": {"x": x, "y": y},
+                    "size": {"height": height, "width": width}
+                },
+                "locked": false,
+                "parent": {"identifier": slide_id},
+                "title": {"identifier": title_id},
+                "titleHidden": false
+            }
+        }]
+    }))?;
+
+    Ok(vec![caption, title, style, shape])
+}
+
+fn native_add_shape(
+    unpacked_dir: &Path,
+    shape_type: &str,
+    x: f64,
+    y: f64,
+    mut width: f64,
+    mut height: f64,
+    color_str: &str,
+    gradient: Option<&str>,
+    gradient_type: &str,
+    gradient_angle: f64,
+    x2: Option<f64>,
+    y2: Option<f64>,
+    radius: f64,
+    stroke_width: f64,
+    stroke_color_str: &str,
+    opacity: f64,
+    angle: f64,
+) -> Result<()> {
+    let color = parse_color_json(color_str)?;
+    let fill = if let Some(g) = gradient {
+        let stops = parse_gradient_colors_json(g)?;
+        build_gradient_fill_json(&stops, gradient_type, gradient_angle, width, height)
+    } else {
+        json!({ "color": color })
+    };
+    let stroke_color = parse_color_json(stroke_color_str)?;
+
+    let shape_kind = shape_type.to_ascii_lowercase();
+    let path_elements = match shape_kind.as_str() {
+        "rect" | "rectangle" => make_rect_path_json(width, height),
+        "oval" | "ellipse" => make_oval_path_json(width, height),
+        "circle" => {
+            let size = width.min(height);
+            width = size;
+            height = size;
+            make_oval_path_json(size, size)
+        }
+        "line" => {
+            let lw = x2.unwrap_or(width);
+            let lh = y2.unwrap_or(height);
+            width = lw.abs().max(1.0);
+            height = lh.abs().max(1.0);
+            make_line_path_json(lw, lh)
+        }
+        "roundrect" | "roundedrect" => make_roundrect_path_json(width, height, radius),
+        "triangle" => make_triangle_path_json(width, height),
+        "star" => make_star_path_json(width, height, 5),
+        "arrow" => make_arrow_path_json(width, height),
+        _ => bail!("Unknown shape type: {}", shape_type),
+    };
+
+    let stylesheet_id = find_stylesheet_id(unpacked_dir)?;
+    let (slide_path, mut slide_data, slide_id) = load_primary_slide_with_id(unpacked_dir)?;
+    let max_id = find_max_archive_id(unpacked_dir)?;
+    let shape_id = (max_id + 1).to_string();
+    let style_id = (max_id + 2).to_string();
+    let caption_id = (max_id + 3).to_string();
+    let title_id = (max_id + 4).to_string();
+    let new_ids = vec![
+        shape_id.clone(),
+        style_id.clone(),
+        caption_id.clone(),
+        title_id.clone(),
+    ];
+
+    let archives = create_shape_archives(
+        &shape_id,
+        &style_id,
+        &caption_id,
+        &title_id,
+        &slide_id,
+        &stylesheet_id,
+        x,
+        y,
+        width,
+        height,
+        path_elements,
+        fill,
+        stroke_width,
+        stroke_color,
+        opacity,
+        angle,
+    )?;
+
+    let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+        bail!("Slide YAML missing chunks");
+    };
+    if chunks.is_empty() {
+        bail!("Slide YAML has no chunks");
+    }
+    let Some(first_archives) = chunks[0].get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+        bail!("Slide YAML chunk missing archives");
+    };
+    first_archives.extend(archives);
+
+    update_slide_for_new_text(&mut slide_data, &shape_id)?;
+    let slide_out = serde_yaml::to_string(&slide_data)?;
+    std::fs::write(&slide_path, slide_out)?;
+
+    update_metadata_for_text_add(unpacked_dir, &slide_id, &new_ids, "", &[])?;
+    println!(
+        "✓ Shape added type={} id={} at ({:.1}, {:.1}) size {:.1}x{:.1}",
+        shape_kind, shape_id, x, y, width, height
+    );
+    Ok(())
+}
+
+fn create_media_style_opacity_override(
+    base_style_archive: &Value,
+    new_style_id: &str,
+    opacity: f64,
+) -> Result<Value> {
+    let mut style_archive = base_style_archive.clone();
+    if let Some(header) = style_archive.get_mut("header").and_then(|h| h.as_mapping_mut()) {
+        header.insert(
+            Value::String("identifier".to_string()),
+            Value::String(new_style_id.to_string()),
+        );
+    }
+
+    let Some(style_obj) = style_archive
+        .get_mut("objects")
+        .and_then(|o| o.as_sequence_mut())
+        .and_then(|o| o.first_mut())
+    else {
+        return Ok(style_archive);
+    };
+
+    let Some(obj_map) = style_obj.as_mapping_mut() else {
+        return Ok(style_archive);
+    };
+    let media_props = obj_map
+        .entry(Value::String("mediaProperties".to_string()))
+        .or_insert(Value::Mapping(serde_yaml::Mapping::new()));
+    let Some(media_props_map) = media_props.as_mapping_mut() else {
+        return Ok(style_archive);
+    };
+    let had_opacity = media_props_map.contains_key(&Value::String("opacity".to_string()));
+    media_props_map.insert(
+        Value::String("opacity".to_string()),
+        serde_yaml::to_value(opacity)?,
+    );
+    if !had_opacity {
+        increment_numeric_field(obj_map, "overrideCount")?;
+    }
+    Ok(style_archive)
+}
+
+#[derive(Debug, Clone)]
+struct ImageInfo {
+    width: u32,
+    height: u32,
+    digest: String,
+}
+
+fn get_image_info(image_path: &Path) -> Result<ImageInfo> {
+    let _ = ImageReader::open(image_path)
+        .with_context(|| format!("open image {}", image_path.display()))?;
+    let (width, height) =
+        image::image_dimensions(image_path).with_context(|| format!("read dimensions {}", image_path.display()))?;
+    let bytes = std::fs::read(image_path).with_context(|| format!("read image {}", image_path.display()))?;
+    let digest = BASE64_STANDARD.encode(Sha1::digest(&bytes));
+    Ok(ImageInfo {
+        width,
+        height,
+        digest,
+    })
+}
+
+fn copy_image_to_data(unpacked_dir: &Path, image_path: &Path, data_id: &str) -> Result<String> {
+    let data_dir = unpacked_dir.join("Data");
+    std::fs::create_dir_all(&data_dir).with_context(|| format!("create {}", data_dir.display()))?;
+    let suffix = image_path
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    let stem = image_path
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| "image".to_string());
+    let filename = format!("{}-{}{}", stem, data_id, suffix);
+    let dest = data_dir.join(&filename);
+    std::fs::copy(image_path, &dest)
+        .with_context(|| format!("copy {} -> {}", image_path.display(), dest.display()))?;
+    Ok(filename)
+}
+
+fn register_image_data_in_metadata(
+    unpacked_dir: &Path,
+    data_id: &str,
+    image_info: &ImageInfo,
+    filename: &str,
+) -> Result<()> {
+    let metadata_path = unpacked_dir.join("Index/Metadata.iwa.yaml");
+    let content = std::fs::read_to_string(&metadata_path)
+        .with_context(|| format!("read {}", metadata_path.display()))?;
+    let mut metadata: Value = serde_yaml::from_str(&content)?;
+
+    let Some(chunks) = metadata.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+        bail!("Metadata missing chunks");
+    };
+    for chunk in chunks {
+        let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+            continue;
+        };
+        for archive in archives {
+            let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) else {
+                continue;
+            };
+            for obj in objects {
+                if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("TSP.PackageMetadata") {
+                    continue;
+                }
+                let Some(map) = obj.as_mapping_mut() else {
+                    continue;
+                };
+                let datas = ensure_seq_at(map, "datas");
+                datas.push(yaml_from_json(json!({
+                    "attributes": {
+                        "[TSD.ImageDataAttributes.image_data_attributes]": {
+                            "pixelSize": {
+                                "height": image_info.height as f64,
+                                "width": image_info.width as f64
+                            },
+                            "shouldBeInterpretedAsGenericIfUntagged": false
+                        }
+                    },
+                    "digest": image_info.digest,
+                    "documentResourceLocator": "",
+                    "fileName": filename,
+                    "identifier": data_id,
+                    "preferredFileName": filename
+                }))?);
+                let out = serde_yaml::to_string(&metadata)?;
+                std::fs::write(&metadata_path, out)?;
+                return Ok(());
+            }
+        }
+    }
+
+    bail!("TSP.PackageMetadata not found in metadata")
+}
+
+fn create_image_archives(
+    image_id: &str,
+    caption_id: &str,
+    title_id: &str,
+    data_id: &str,
+    slide_id: &str,
+    style_id: &str,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    orig_width: f64,
+    orig_height: f64,
+    angle: f64,
+) -> Result<Vec<Value>> {
+    let caption = yaml_from_json(json!({
+        "header": {
+            "_pbtype": "TSP.ArchiveInfo",
+            "identifier": caption_id,
+            "messageInfos": [{"type": 3097, "version": [10, 1, 0]}]
+        },
+        "objects": [{"_pbtype": "TSD.StandinCaptionArchive"}]
+    }))?;
+    let title = yaml_from_json(json!({
+        "header": {
+            "_pbtype": "TSP.ArchiveInfo",
+            "identifier": title_id,
+            "messageInfos": [{"type": 3097, "version": [10, 1, 0]}]
+        },
+        "objects": [{"_pbtype": "TSD.StandinCaptionArchive"}]
+    }))?;
+    let image_archive = yaml_from_json(json!({
+        "header": {
+            "_pbtype": "TSP.ArchiveInfo",
+            "identifier": image_id,
+            "messageInfos": [{
+                "dataReferences": [data_id],
+                "objectReferences": [caption_id, title_id, style_id],
+                "type": 3005,
+                "version": [1, 0, 5]
+            }]
+        },
+        "objects": [{
+            "_pbtype": "TSD.ImageArchive",
+            "data": {"identifier": data_id},
+            "flags": 0,
+            "naturalSize": {"height": orig_height, "width": orig_width},
+            "originalSize": {"height": orig_height, "width": orig_width},
+            "style": {"identifier": style_id},
+            "super": {
+                "aspectRatioLocked": true,
+                "caption": {"identifier": caption_id},
+                "captionHidden": false,
+                "geometry": {
+                    "angle": angle,
+                    "flags": 3,
+                    "position": {"x": x, "y": y},
+                    "size": {"height": height, "width": width}
+                },
+                "locked": false,
+                "parent": {"identifier": slide_id},
+                "title": {"identifier": title_id},
+                "titleHidden": false
+            }
+        }]
+    }))?;
+    Ok(vec![caption, title, image_archive])
+}
+
+fn native_add_image(
+    unpacked_dir: &Path,
+    image_path: &Path,
+    x: f64,
+    y: f64,
+    width: Option<f64>,
+    height: Option<f64>,
+    opacity: f64,
+    angle: f64,
+) -> Result<()> {
+    if !image_path.exists() {
+        bail!("Image not found: {}", image_path.display());
+    }
+
+    let image_info = get_image_info(image_path)?;
+    let orig_w = image_info.width as f64;
+    let orig_h = image_info.height as f64;
+
+    let (disp_w, disp_h) = match (width, height) {
+        (None, None) => {
+            let w = orig_w.min(800.0);
+            let h = w * orig_h / orig_w;
+            (w, h)
+        }
+        (None, Some(h)) => (h * orig_w / orig_h, h),
+        (Some(w), None) => (w, w * orig_h / orig_w),
+        (Some(w), Some(h)) => (w, h),
+    };
+
+    let media_style_id = find_media_style_id(unpacked_dir)?;
+    let stylesheet_id = find_stylesheet_id(unpacked_dir)?;
+    let (slide_path, mut slide_data, slide_id) = load_primary_slide_with_id(unpacked_dir)?;
+    let mut max_id = find_max_archive_id(unpacked_dir)?;
+
+    let mut style_override_archive: Option<Value> = None;
+    let mut style_for_image = media_style_id.clone();
+    let mut add_style_external_ref = true;
+    if (opacity - 1.0).abs() > f64::EPSILON {
+        max_id += 1;
+        let override_id = max_id.to_string();
+        let base_style = find_stylesheet_archive_by_id(unpacked_dir, &media_style_id)?;
+        style_override_archive = Some(create_media_style_opacity_override(
+            &base_style,
+            &override_id,
+            opacity,
+        )?);
+        style_for_image = override_id;
+        add_style_external_ref = false;
+    }
+
+    let data_id = (max_id + 1).to_string();
+    let image_id = (max_id + 2).to_string();
+    let caption_id = (max_id + 3).to_string();
+    let title_id = (max_id + 4).to_string();
+    let mut new_ids = vec![image_id.clone(), caption_id.clone(), title_id.clone()];
+    if style_override_archive.is_some() {
+        new_ids.insert(0, style_for_image.clone());
+    }
+
+    let copied_name = copy_image_to_data(unpacked_dir, image_path, &data_id)?;
+    register_image_data_in_metadata(unpacked_dir, &data_id, &image_info, &copied_name)?;
+
+    let mut archives = create_image_archives(
+        &image_id,
+        &caption_id,
+        &title_id,
+        &data_id,
+        &slide_id,
+        &style_for_image,
+        x,
+        y,
+        disp_w,
+        disp_h,
+        orig_w,
+        orig_h,
+        angle,
+    )?;
+    if let Some(style_override) = style_override_archive {
+        archives.insert(0, style_override);
+    }
+
+    let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+        bail!("Slide YAML missing chunks");
+    };
+    if chunks.is_empty() {
+        bail!("Slide YAML has no chunks");
+    }
+    let Some(first_archives) = chunks[0].get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+        bail!("Slide YAML chunk missing archives");
+    };
+    first_archives.extend(archives);
+
+    update_slide_for_new_text(&mut slide_data, &image_id)?;
+    let slide_out = serde_yaml::to_string(&slide_data)?;
+    std::fs::write(&slide_path, slide_out)?;
+
+    let ext_refs: Vec<String> = if add_style_external_ref {
+        vec![media_style_id]
+    } else {
+        Vec::new()
+    };
+    update_metadata_for_text_add(
+        unpacked_dir,
+        &slide_id,
+        &new_ids,
+        &stylesheet_id,
+        &ext_refs,
+    )?;
+
+    println!(
+        "✓ Image added {} as id={} at ({:.1}, {:.1}) size {:.1}x{:.1}",
+        image_path.display(),
+        image_id,
+        x,
+        y,
+        disp_w,
+        disp_h
+    );
+    Ok(())
+}
+
 fn run_text_find_replace(args: &TextFindReplaceArgs) -> Result<()> {
     native_find_replace_text(
         &args.unpacked_dir,
@@ -2317,28 +3122,16 @@ fn native_export_text(unpacked_dir: &Path) -> Result<Vec<TextRecord>> {
 }
 
 fn run_image_add(args: &ImageAddArgs) -> Result<()> {
-    let mut tool_args = vec![
-        args.unpacked_dir.display().to_string(),
-        "--image".to_string(),
-        args.image.display().to_string(),
-        "--x".to_string(),
-        args.x.to_string(),
-        "--y".to_string(),
-        args.y.to_string(),
-        "--opacity".to_string(),
-        args.opacity.to_string(),
-        "--angle".to_string(),
-        args.angle.to_string(),
-    ];
-    if let Some(width) = args.width {
-        tool_args.push("--width".to_string());
-        tool_args.push(width.to_string());
-    }
-    if let Some(height) = args.height {
-        tool_args.push("--height".to_string());
-        tool_args.push(height.to_string());
-    }
-    run_python_tool("add_image.py", &tool_args)
+    native_add_image(
+        &args.unpacked_dir,
+        &args.image,
+        args.x,
+        args.y,
+        args.width,
+        args.height,
+        args.opacity,
+        args.angle,
+    )
 }
 
 fn run_object_bounds(args: &ObjectBoundsArgs) -> Result<()> {
