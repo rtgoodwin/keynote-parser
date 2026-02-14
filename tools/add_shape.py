@@ -19,6 +19,13 @@ import random
 import yaml
 from pathlib import Path
 
+# Optional: import layout utils for overlap checking
+try:
+    from layout_utils import Rect, get_existing_bounds, check_overlaps, check_bounds
+    HAS_LAYOUT_UTILS = True
+except ImportError:
+    HAS_LAYOUT_UTILS = False
+
 
 def generate_uuid():
     return {'lower': str(random.getrandbits(64)), 'upper': str(random.getrandbits(64))}
