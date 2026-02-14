@@ -13,6 +13,7 @@ python tools/inspect_slide.py ./work
 python tools/add_text_box.py ./work --text "Title" --style title --x 100 --y 50
 python tools/add_image.py ./work --image logo.png --x 700 --y 50 --width 150
 python tools/add_shape.py ./work --x 100 --y 200 --width 600 --height 300 --color "#336699"
+python tools/add_table.py ./work --rows 2 --cols 2 --text-matrix "A|B;C|D"
 python tools/find_replace_text.py ./work --find "DRAFT" --replace "FINAL"
 
 # 3. Query
@@ -31,6 +32,7 @@ keynote-parser pack ./work -o output.key
 | `add_text_box.py` | Add styled text (title/heading/body/caption) |
 | `add_image.py` | Add images with auto-scaling |
 | `add_shape.py` | Add colored rectangles |
+| `add_table.py` | Add/configure table from seed table |
 | `find_replace_text.py` | Bulk text replacement |
 | `export_text.py` | Extract all text to JSON/CSV |
 | `get_bounds.py` | Query positions/sizes of objects |
@@ -56,6 +58,17 @@ keynote-parser pack ./work -o output.key
 --width    Display width (auto-height) OR
 --height   Display height (auto-width)
 ```
+
+### add_table.py
+```bash
+--rows, --cols                  Table size (default: 2x2)
+--header-rows, --header-cols    Header sizes
+--x, --y, --width, --height     Geometry
+--text-matrix                   "A|B;C|D" row-major text
+--fill-matrix                   "red|blue;#00FF00|yellow" row-major fills
+--in-place                      Edit seed table instead of duplicating
+```
+Note: v1 requires an existing table in the deck (seed table).
 
 ### find_replace_text.py
 ```bash
