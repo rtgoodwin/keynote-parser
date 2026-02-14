@@ -7,6 +7,15 @@ import argparse
 import copy
 from pathlib import Path
 import yaml
+import uuid
+
+
+def generate_uuid():
+    u = uuid.uuid4()
+    return {
+        "lower": str(u.int & 0xFFFFFFFFFFFFFFFF),
+        "upper": str((u.int >> 64) & 0xFFFFFFFFFFFFFFFF)
+    }
 
 
 def load_yaml(path: Path) -> dict:
@@ -94,12 +103,14 @@ def add_to_metadata(unpacked_dir: Path, source_slide_id: str, new_slide_id: str,
                         new_comp["identifier"] = new_slide_id
                         new_comp["locator"] = f"Slide-{new_slide_id}"
                         
-                        # Rewrite objectUuidMapEntries identifiers
+                        # Rewrite objectUuidMapEntries identifiers and generate new UUIDs
                         if "objectUuidMapEntries" in new_comp:
                             for entry in new_comp["objectUuidMapEntries"]:
                                 old_id = str(entry.get("identifier", ""))
                                 if old_id in id_map:
                                     entry["identifier"] = id_map[old_id]
+                                    # Generate new UUID to avoid duplicates
+                                    entry["uuid"] = generate_uuid()
                         
                         # Rewrite externalReferences
                         # (keep componentIdentifier pointing to shared resources like stylesheet)
@@ -125,6 +136,60 @@ def add_to_metadata(unpacked_dir: Path, source_slide_id: str, new_slide_id: str,
                     return
     
     print("  Warning: Could not find TSP.PackageMetadata")
+
+
+def update_document_metadata_component(unpacked_dir: Path, new_node_id: str, new_slide_id: str):
+    """Add new slide node to Document component in Metadata.iwa."""
+    metadata_path = unpacked_dir / "Index" / "Metadata.iwa.yaml"
+    if not metadata_path.exists():
+        return
+    
+    data = load_yaml(metadata_path)
+    
+    for chunk in data.get("chunks", []):
+        for archive in chunk.get("archives", []):
+            for obj in archive.get("objects", []):
+                if obj.get("_pbtype") == "TSP.PackageMetadata":
+                    for comp in obj.get("components", []):
+                        # Identify Document component by preferredLocator or identifier 1
+                        if comp.get("preferredLocator") == "Document" or str(comp.get("identifier")) == "1":
+                            # Add to objectUuidMapEntries
+                            if "objectUuidMapEntries" not in comp:
+                                comp["objectUuidMapEntries"] = []
+                            
+                            # check if already exists (unlikely for new ID)
+                            exists = False
+                            for entry in comp["objectUuidMapEntries"]:
+                                if str(entry.get("identifier")) == new_node_id:
+                                    exists = True
+                                    break
+                            
+                            if not exists:
+                                comp["objectUuidMapEntries"].append({
+                                    "identifier": new_node_id,
+                                    "uuid": generate_uuid()
+                                })
+                                print(f"  Added node {new_node_id} to Document metadata UUID map")
+                            
+                            # Add to externalReferences
+                            if "externalReferences" not in comp:
+                                comp["externalReferences"] = []
+                            
+                            # Check if already exists in externalReferences
+                            ref_exists = False
+                            for ref in comp["externalReferences"]:
+                                if str(ref.get("componentIdentifier")) == new_slide_id:
+                                    ref_exists = True
+                                    break
+                            
+                            if not ref_exists:
+                                comp["externalReferences"].append({
+                                    "componentIdentifier": new_slide_id
+                                })
+                                print(f"  Added slide {new_slide_id} to Document metadata external references")
+                            
+                            save_yaml(metadata_path, data)
+                            return
 
 
 def duplicate_slide(unpacked_dir: Path, source_index: int, position: int | None = None):
@@ -223,6 +288,21 @@ def duplicate_slide(unpacked_dir: Path, source_index: int, position: int | None 
     
     # Update Metadata.iwa
     add_to_metadata(unpacked_dir, source_slide_id, new_slide_id, id_map)
+    update_document_metadata_component(unpacked_dir, new_node_id, new_slide_id)
+    
+    # Update lastObjectIdentifier to max of all new IDs
+    max_new_id = max(int(v) for v in id_map.values())
+    metadata_path = unpacked_dir / "Index" / "Metadata.iwa.yaml"
+    meta_data = load_yaml(metadata_path)
+    for chunk in meta_data.get("chunks", []):
+        for archive in chunk.get("archives", []):
+            for obj in archive.get("objects", []):
+                if obj.get("_pbtype") == "TSP.PackageMetadata":
+                    current = int(obj.get("lastObjectIdentifier", 0))
+                    if max_new_id > current:
+                        obj["lastObjectIdentifier"] = str(max_new_id)
+                        print(f"  Updated lastObjectIdentifier: {current} → {max_new_id}")
+    save_yaml(metadata_path, meta_data)
     
     print(f"\n✓ Duplicated slide {source_index} → position {insert_pos + 1}")
 
