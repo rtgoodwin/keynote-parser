@@ -23,9 +23,22 @@ from __future__ import annotations
 import argparse
 import copy
 import random
+import uuid
 from pathlib import Path
 
 import yaml
+
+def find_file_by_pattern(unpacked_path: Path, pattern: str) -> Path:
+    """Find a file matching pattern, handling ID suffixes like Name-12345.iwa.yaml"""
+    exact = unpacked_path / pattern
+    if exact.exists():
+        return exact
+    # Try glob for ID suffix
+    base = pattern.replace(".iwa.yaml", "")
+    matches = list(unpacked_path.glob(f"{base}*.iwa.yaml"))
+    if matches:
+        return matches[0]
+    raise FileNotFoundError(f"No file matching {pattern} in {unpacked_path}")
 
 
 def generate_uuid() -> dict:
@@ -260,6 +273,38 @@ def ensure_ref_list_length(ref_list: list, count: int) -> list:
     return ref_list[:count]
 
 
+def uuid_string_to_words(value: str) -> tuple[int, int, int, int]:
+    u = uuid.UUID(value)
+    b = u.bytes
+    return (
+        int.from_bytes(b[0:4], "little"),
+        int.from_bytes(b[4:8], "little"),
+        int.from_bytes(b[8:12], "little"),
+        int.from_bytes(b[12:16], "little"),
+    )
+
+
+def remap_uuid_words(obj: dict | list, old_words: tuple[int, int, int, int], new_words: tuple[int, int, int, int]) -> None:
+    if isinstance(obj, dict):
+        if all(key in obj for key in ("uuidW0", "uuidW1", "uuidW2", "uuidW3")):
+            if (
+                int(obj.get("uuidW0", -1)) == old_words[0]
+                and int(obj.get("uuidW1", -1)) == old_words[1]
+                and int(obj.get("uuidW2", -1)) == old_words[2]
+                and int(obj.get("uuidW3", -1)) == old_words[3]
+            ):
+                obj["uuidW0"] = new_words[0]
+                obj["uuidW1"] = new_words[1]
+                obj["uuidW2"] = new_words[2]
+                obj["uuidW3"] = new_words[3]
+
+        for value in obj.values():
+            remap_uuid_words(value, old_words, new_words)
+    elif isinstance(obj, list):
+        for item in obj:
+            remap_uuid_words(item, old_words, new_words)
+
+
 def normalize_storage_runs(storage_obj: dict) -> None:
     # Keep one style run to avoid invalid offsets after text rewrite.
     para = storage_obj.get("tableParaStyle", {}).get("entries")
@@ -330,11 +375,9 @@ def set_stroke_layer_style(stroke_layer_obj: dict, color: dict | None, width: fl
 def replace_identifier_refs(obj: dict | list, id_map: dict[str, str]) -> None:
     """Replace identifier/object/component refs in-place using id_map."""
     if isinstance(obj, dict):
-        if set(obj.keys()) == {"identifier"}:
-            ident = obj.get("identifier")
-            if ident in id_map:
-                obj["identifier"] = id_map[ident]
-            return
+        ident = obj.get("identifier")
+        if isinstance(ident, str) and ident in id_map:
+            obj["identifier"] = id_map[ident]
 
         for key, value in list(obj.items()):
             if key in {"objectReferences", "componentReferences"} and isinstance(value, list):
@@ -348,6 +391,24 @@ def replace_identifier_refs(obj: dict | list, id_map: dict[str, str]) -> None:
     elif isinstance(obj, list):
         for item in obj:
             replace_identifier_refs(item, id_map)
+
+
+def refresh_uuid_map_entries(obj: dict | list, id_map: dict[str, str]) -> None:
+    if isinstance(obj, dict):
+        entries = obj.get("objectUuidMapEntries")
+        if isinstance(entries, list):
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                ident = entry.get("identifier")
+                if isinstance(ident, str) and ident in id_map:
+                    entry["identifier"] = id_map[ident]
+                    entry["uuid"] = generate_uuid()
+        for value in obj.values():
+            refresh_uuid_map_entries(value, id_map)
+    elif isinstance(obj, list):
+        for item in obj:
+            refresh_uuid_map_entries(item, id_map)
 
 
 def add_table(
@@ -375,12 +436,11 @@ def add_table(
     slide_path, slide_data, slide_arch, slide_obj = find_slide(unpacked_path, slide_hint)
     slide_id = slide_arch.get("header", {}).get("identifier")
 
-    calc_path = unpacked_path / "Index/CalculationEngine.iwa.yaml"
-    if not calc_path.exists():
-        raise ValueError("Missing Index/CalculationEngine.iwa.yaml")
+    calc_path = find_file_by_pattern(unpacked_path, "Index/CalculationEngine.iwa.yaml")
+    # calc_path found by pattern
     calc_data = yaml.safe_load(calc_path.read_text())
 
-    meta_path = unpacked_path / "Index/Metadata.iwa.yaml"
+    meta_path = find_file_by_pattern(unpacked_path, "Index/Metadata.iwa.yaml")
     metadata_data = yaml.safe_load(meta_path.read_text())
     pkg_meta = find_package_metadata(metadata_data)
     calc_component_id = find_calc_component_id(pkg_meta)
@@ -395,7 +455,7 @@ def add_table(
     if in_place and clone_model:
         raise ValueError("--clone-model cannot be used with --in-place")
 
-    stylesheet_path = unpacked_path / "Index/DocumentStylesheet.iwa.yaml"
+    stylesheet_path = find_file_by_pattern(unpacked_path, "Index/DocumentStylesheet.iwa.yaml")
     stylesheet_data = yaml.safe_load(stylesheet_path.read_text())
     stylesheet_lookup = build_archive_lookup(stylesheet_data)
 
@@ -427,30 +487,22 @@ def add_table(
             return ("stylesheet", None, arch, obj)
         return None
 
-    def clone_component_for_table_archive(old_id: str, new_id: str) -> None:
+    def clone_component_for_table_archive(old_id: str, new_id: str) -> Path | None:
         source_comp = find_metadata_component(pkg_meta, old_id)
         if not source_comp:
-            return
+            return None
         cloned = copy.deepcopy(source_comp)
         cloned["identifier"] = new_id
         if "locator" in cloned and isinstance(cloned["locator"], str):
             cloned["locator"] = cloned["locator"].replace(old_id, new_id)
-        if "saveToken" in cloned:
-            cloned["saveToken"] = str(max_id)
         pkg_meta.setdefault("components", []).append(cloned)
         cloned_components.append(cloned)
-
-    def register_external_ref_for_clone(old_id: str, new_id: str, location: str) -> None:
         calc_component.setdefault("externalReferences", [])
-        if location == "table":
-            ensure_component_ref(calc_component["externalReferences"], new_id)
-            clone_component_for_table_archive(old_id, new_id)
-        elif location == "stylesheet":
-            ensure_external_ref(
-                calc_component["externalReferences"],
-                stylesheet_component_id,
-                new_id,
-            )
+        ensure_component_ref(calc_component["externalReferences"], new_id)
+        locator = cloned.get("locator")
+        if isinstance(locator, str) and locator:
+            return unpacked_path / "Index" / f"{locator}.iwa.yaml"
+        return None
 
     def clone_archive_basic(old_id: str) -> str:
         if old_id in id_map:
@@ -468,14 +520,33 @@ def add_table(
             calc_data["chunks"][0]["archives"].append(cloned_arch)
             calc_lookup[new_id] = (cloned_arch, cloned_arch.get("objects", [{}])[0])
         elif location == "table":
-            assert table_path is not None
-            table_files[table_path]["chunks"][0]["archives"].append(cloned_arch)
-            tables_lookup[new_id] = (table_path, cloned_arch, cloned_arch.get("objects", [{}])[0])
-            register_external_ref_for_clone(old_id, new_id, location)
+            component_path = clone_component_for_table_archive(old_id, new_id)
+            if component_path is not None:
+                if component_path not in table_files:
+                    table_files[component_path] = {"chunks": [{"archives": []}]}
+                table_files[component_path]["chunks"][0]["archives"].append(cloned_arch)
+                tables_lookup[new_id] = (
+                    component_path,
+                    cloned_arch,
+                    cloned_arch.get("objects", [{}])[0],
+                )
+            else:
+                assert table_path is not None
+                table_files[table_path]["chunks"][0]["archives"].append(cloned_arch)
+                tables_lookup[new_id] = (
+                    table_path,
+                    cloned_arch,
+                    cloned_arch.get("objects", [{}])[0],
+                )
         elif location == "stylesheet":
             stylesheet_data["chunks"][0]["archives"].append(cloned_arch)
             stylesheet_lookup[new_id] = (cloned_arch, cloned_arch.get("objects", [{}])[0])
-            register_external_ref_for_clone(old_id, new_id, location)
+            calc_component.setdefault("externalReferences", [])
+            ensure_external_ref(
+                calc_component["externalReferences"],
+                stylesheet_component_id,
+                new_id,
+            )
 
         id_map[old_id] = new_id
         cloned_new_ids.append(new_id)
@@ -496,6 +567,16 @@ def add_table(
         target_table_obj = new_table_arch["objects"][0]
         seed_chunk.setdefault("archives", []).append(new_table_arch)
         created_new_table = True
+
+        # Remove seed table from slide drawables (replace, don't duplicate)
+        seed_ref = {"identifier": seed_table_id}
+        if seed_ref in slide_obj.get("ownedDrawables", []):
+            slide_obj["ownedDrawables"].remove(seed_ref)
+        if seed_ref in slide_obj.get("drawablesZOrder", []):
+            slide_obj["drawablesZOrder"].remove(seed_ref)
+        # Also remove from infosUsingObjectPlaceholderGeometry if present
+        if seed_ref in slide_obj.get("infosUsingObjectPlaceholderGeometry", []):
+            slide_obj["infosUsingObjectPlaceholderGeometry"].remove(seed_ref)
 
         slide_obj.setdefault("ownedDrawables", []).append({"identifier": new_table_id})
         slide_obj.setdefault("drawablesZOrder", []).append({"identifier": new_table_id})
@@ -527,6 +608,7 @@ def add_table(
 
     if clone_model:
         old_model_id = model_ref
+        old_model_table_id = model_obj.get("tableId")
         new_model_id = clone_archive_basic(old_model_id)
         target_table_obj["tableModel"]["identifier"] = new_model_id
         calc_component.setdefault("objectUuidMapEntries", [])
@@ -639,14 +721,76 @@ def add_table(
                     if lid:
                         ref["identifier"] = clone_archive_basic(lid)
 
+        # Clone calc-side table behavior archives so the new model does not
+        # share observer/formula-owner state with the seed model.
+        behavior_types = {
+            "TSCE.TrackedReferenceStoreArchive",
+            "TST.CategoryOwnerRefArchive",
+            "TST.GroupByArchive",
+            "TST.GroupByArchive.GroupNodeArchive",
+            "TST.FilterSetArchive",
+            "TST.HiddenStateFormulaOwnerArchive",
+        }
+        model_arch, _ = calc_lookup[model_ref]
+        model_refs = (
+            model_arch.get("header", {})
+            .get("messageInfos", [{}])[0]
+            .get("objectReferences", [])
+        )
+        queue = []
+        seen = set()
+        for rid in model_refs:
+            entry = calc_lookup.get(rid)
+            if not entry:
+                continue
+            _, obj = entry
+            if obj.get("_pbtype") in behavior_types:
+                queue.append(rid)
+
+        while queue:
+            old_id = queue.pop()
+            if old_id in seen:
+                continue
+            seen.add(old_id)
+            new_id = clone_archive_basic(old_id)
+            _ = new_id
+            old_entry = calc_lookup.get(old_id)
+            if not old_entry:
+                continue
+            old_arch, _ = old_entry
+            child_refs = (
+                old_arch.get("header", {})
+                .get("messageInfos", [{}])[0]
+                .get("objectReferences", [])
+            )
+            for child in child_refs:
+                if child in calc_lookup:
+                    queue.append(child)
+
         for cloned_id in cloned_new_ids:
             located = locate_archive(cloned_id)
             if not located:
                 continue
             _, _, cloned_arch, _ = located
             replace_identifier_refs(cloned_arch, id_map)
+            refresh_uuid_map_entries(cloned_arch, id_map)
         for comp in cloned_components:
             replace_identifier_refs(comp, id_map)
+            refresh_uuid_map_entries(comp, id_map)
+
+        # Cloned table models must have a unique logical tableId UUID.
+        # Duplicate tableId can open but fail integrity checks on save.
+        if old_model_table_id:
+            new_model_table_id = str(uuid.uuid4()).upper()
+            model_obj["tableId"] = new_model_table_id
+            old_words = uuid_string_to_words(old_model_table_id)
+            new_words = uuid_string_to_words(new_model_table_id)
+            for cloned_id in cloned_new_ids:
+                located = locate_archive(cloned_id)
+                if not located:
+                    continue
+                _, _, cloned_arch, _ = located
+                remap_uuid_words(cloned_arch, old_words, new_words)
 
     model_obj["numberOfRows"] = rows
     model_obj["numberOfColumns"] = cols
