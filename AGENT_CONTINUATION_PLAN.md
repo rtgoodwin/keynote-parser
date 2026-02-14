@@ -353,3 +353,22 @@ Conclusion:
 - For open-time stability, **externalReferences are the critical requirement**.
 - In this case, registering the text shape style dependency (`4061073`) in the slide component external refs is the key fix.
 - `objectUuidMapEntries` appear **not required for initial open**, but still likely important for long-term Keynote bookkeeping/collab/save behavior.
+
+## 2026-02-14 Rust Parser/Packer Delta (`keynote-parser-ium`)
+
+- Runtime parser path consolidated:
+  - `rust_poc/keynote_tool/src/main.rs` inspect stats now use `rust_poc/keynote_tool/src/iwa.rs` (`decompress_iwa` + `parse_archives`).
+  - Removed duplicate local `ArchiveInfo/MessageInfo` decoding path from `main.rs`.
+- Added `count_snappy_chunks` helper so `pkg inspect` keeps chunk-level stats while using the native archive parser.
+- Parser framing fix in `src/iwa.rs` validated on real slide IWA:
+  - archive framing is `varint(ArchiveInfo length) + ArchiveInfo + object payload`.
+- Local validation completed:
+  - `cd rust_poc/keynote_tool && cargo test` => 10/10 passing.
+  - `cargo run -- pkg inspect ../../SINGLE_SLIDE_BLANK.key` => totals stable (`files=25 chunks=29 archives=926 messages=932`).
+  - `pkg unpack -> pkg pack -> pkg inspect` smoke on temp dir preserved identical totals.
+
+### Immediate next Rust work
+
+- Extend deck DSL `deck apply` beyond shapes (text, image parity).
+- Add non-shell-out pack/unpack path for deck apply/export (reduce Python dependency).
+- Introduce binary-level regression fixtures for `pkg inspect` to lock parser behavior.

@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, HashMap};
 mod generated;
+mod iwa;
 use std::fs;
 use std::fs::File;
 use std::io::{Read, Write};
@@ -8,11 +9,8 @@ use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand};
-use lzfse_rust::decode_bytes as lzfse_decode_bytes;
-use prost::Message;
 use serde::{Deserialize, Serialize};
 use serde_yaml::Value;
-use snap::raw::Decoder;
 use tempfile::TempDir;
 use walkdir::WalkDir;
 use zip::CompressionMethod;
@@ -382,26 +380,6 @@ struct SlideInspectArgs {
     verbose: bool,
 }
 
-#[derive(Clone, PartialEq, Message)]
-struct ArchiveInfo {
-    #[prost(uint64, tag = "1")]
-    identifier: u64,
-    #[prost(message, repeated, tag = "2")]
-    message_infos: Vec<MessageInfo>,
-    #[prost(bool, tag = "3")]
-    should_merge: bool,
-}
-
-#[derive(Clone, PartialEq, Message)]
-struct MessageInfo {
-    #[prost(uint32, tag = "1")]
-    r#type: u32,
-    #[prost(uint32, repeated, tag = "2")]
-    version: Vec<u32>,
-    #[prost(uint32, tag = "3")]
-    length: u32,
-}
-
 #[derive(Default, Debug)]
 struct IwaStats {
     compressed_bytes: usize,
@@ -624,24 +602,20 @@ fn native_get_bounds(unpacked_dir: &Path) -> Result<Vec<BoundsEntry>> {
             for chunk in chunks {
                 if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
                     for archive in archives {
-                        if let Some(id) = archive.get("header")
+                        let id_str = archive
+                            .get("header")
                             .and_then(|h| h.get("identifier"))
-                            .and_then(|i| i.as_str().or_else(|| i.as_i64().map(|n| "").or(Some("")))) 
-                        {
-                            let id_str = archive.get("header")
-                                .and_then(|h| h.get("identifier"))
-                                .map(|i| match i {
-                                    Value::Number(n) => n.to_string(),
-                                    Value::String(s) => s.clone(),
-                                    _ => String::new(),
-                                })
-                                .unwrap_or_default();
-                            
-                            if !id_str.is_empty() {
-                                if let Some(objs) = archive.get("objects").and_then(|o| o.as_sequence()) {
-                                    if let Some(first_obj) = objs.first() {
-                                        archive_index.insert(id_str, first_obj.clone());
-                                    }
+                            .map(|i| match i {
+                                Value::Number(n) => n.to_string(),
+                                Value::String(s) => s.clone(),
+                                _ => String::new(),
+                            })
+                            .unwrap_or_default();
+
+                        if !id_str.is_empty() {
+                            if let Some(objs) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                                if let Some(first_obj) = objs.first() {
+                                    archive_index.insert(id_str, first_obj.clone());
                                 }
                             }
                         }
@@ -717,118 +691,61 @@ fn is_default_shape_kind(value: &String) -> bool {
     value == "rect"
 }
 
-fn read_varint_u64(buf: &[u8], offset: usize) -> Result<(u64, usize)> {
-    let mut value: u64 = 0;
-    let mut shift = 0u32;
-    let mut idx = offset;
-    while idx < buf.len() {
-        let byte = buf[idx];
-        idx += 1;
-        value |= ((byte & 0x7f) as u64) << shift;
-        if (byte & 0x80) == 0 {
-            return Ok((value, idx - offset));
-        }
-        shift += 7;
-        if shift >= 64 {
-            bail!("varint overflow at offset {}", offset);
-        }
-    }
-    bail!("unexpected EOF reading varint at offset {}", offset)
-}
-
-fn decompress_iwa(data: &[u8]) -> Result<IwaStats> {
+fn count_snappy_chunks(data: &[u8]) -> Result<usize> {
     if data.starts_with(b"bvxn") {
-        let mut decoded = Vec::new();
-        lzfse_decode_bytes(data, &mut decoded).context("lzfse decode failed")?;
-        let mut stats = IwaStats {
-            compressed_bytes: data.len(),
-            decompressed_bytes: decoded.len(),
-            chunk_count: 1,
-            ..IwaStats::default()
-        };
-        parse_archive_segments(&decoded, &mut stats)?;
-        return Ok(stats);
+        return Ok(1);
     }
 
-    let mut stats = IwaStats {
-        compressed_bytes: data.len(),
-        ..IwaStats::default()
-    };
-
+    let mut chunks = 0usize;
     let mut offset = 0usize;
-    let mut uncompressed = Vec::new();
     while offset < data.len() {
         if offset + 4 > data.len() {
             bail!("truncated chunk header at byte {}", offset);
         }
-        let header = &data[offset..offset + 4];
-        if header[0] != 0x00 {
+        if data[offset] != 0x00 {
             bail!(
                 "unexpected chunk header byte 0x{:02x} at byte {} (expected 0x00)",
-                header[0],
+                data[offset],
                 offset
             );
         }
         let payload_len =
-            (header[1] as usize) | ((header[2] as usize) << 8) | ((header[3] as usize) << 16);
+            (data[offset + 1] as usize)
+            | ((data[offset + 2] as usize) << 8)
+            | ((data[offset + 3] as usize) << 16);
         offset += 4;
         if offset + payload_len > data.len() {
             bail!("truncated chunk payload at byte {}", offset);
         }
-        let payload = &data[offset..offset + payload_len];
         offset += payload_len;
-        stats.chunk_count += 1;
-
-        let decompressed = match Decoder::new().decompress_vec(payload) {
-            Ok(buf) => buf,
-            Err(_) => payload.to_vec(),
-        };
-        uncompressed.extend_from_slice(&decompressed);
+        chunks += 1;
     }
 
-    stats.decompressed_bytes = uncompressed.len();
-    parse_archive_segments(&uncompressed, &mut stats)?;
-    Ok(stats)
+    Ok(chunks)
 }
 
-fn parse_archive_segments(buf: &[u8], stats: &mut IwaStats) -> Result<()> {
-    let mut offset = 0usize;
-    while offset < buf.len() {
-        let (header_len_u64, varint_len) = read_varint_u64(buf, offset)?;
-        let header_len =
-            usize::try_from(header_len_u64).context("archive header length overflow")?;
-        offset += varint_len;
+fn decompress_iwa(data: &[u8]) -> Result<IwaStats> {
+    let decompressed = iwa::decompress_iwa(data).context("decompress iwa payload")?;
+    let archives = iwa::parse_archives(&decompressed).context("parse decompressed archives")?;
 
-        if offset + header_len > buf.len() {
-            bail!("truncated ArchiveInfo at byte {}", offset);
-        }
-        let header_bytes = &buf[offset..offset + header_len];
-        offset += header_len;
+    let mut stats = IwaStats {
+        compressed_bytes: data.len(),
+        decompressed_bytes: decompressed.len(),
+        chunk_count: count_snappy_chunks(data)?,
+        ..IwaStats::default()
+    };
 
-        let archive = ArchiveInfo::decode(header_bytes)
-            .with_context(|| format!("failed decoding ArchiveInfo at byte {}", offset))?;
-
-        let payload_len: usize = archive
-            .message_infos
-            .iter()
-            .map(|m| usize::try_from(m.length).unwrap_or(0))
-            .sum();
-        if offset + payload_len > buf.len() {
-            bail!(
-                "archive payload exceeds buffer: offset={}, payload_len={}",
-                offset,
-                payload_len
-            );
-        }
-        offset += payload_len;
-
+    for archive in archives {
+        let _archive_id = archive.identifier;
         stats.archive_count += 1;
-        stats.message_count += archive.message_infos.len();
-        for info in archive.message_infos {
-            *stats.message_types.entry(info.r#type).or_insert(0) += 1;
+        stats.message_count += archive.objects.len();
+        for object in archive.objects {
+            let _payload_len = object.data.len();
+            *stats.message_types.entry(object.message_type).or_insert(0) += 1;
         }
     }
-    Ok(())
+
+    Ok(stats)
 }
 
 fn read_file_bytes(path: &Path) -> Result<Vec<u8>> {
@@ -1530,7 +1447,7 @@ fn run_text_export(args: &TextExportArgs) -> Result<()> {
     let records = native_export_text(&args.unpacked_dir)?;
     
     if args.format == "csv" {
-        let output = if let Some(path) = &args.output {
+        if let Some(path) = &args.output {
             let mut f = File::create(path)?;
             writeln!(f, "id,slide,text")?;
             for rec in &records {
@@ -2607,19 +2524,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn varint_single_byte() {
-        let buf = [0x7f_u8];
-        let (value, used) = read_varint_u64(&buf, 0).expect("decode varint");
-        assert_eq!(value, 127);
-        assert_eq!(used, 1);
+    fn snappy_chunk_counter_single_chunk() {
+        let buf = [0x00_u8, 0x03, 0x00, 0x00, 0x01, 0x02, 0x03];
+        let chunks = count_snappy_chunks(&buf).expect("count chunks");
+        assert_eq!(chunks, 1);
     }
 
     #[test]
-    fn varint_multi_byte() {
-        let buf = [0xac_u8, 0x02_u8];
-        let (value, used) = read_varint_u64(&buf, 0).expect("decode varint");
-        assert_eq!(value, 300);
-        assert_eq!(used, 2);
+    fn snappy_chunk_counter_rejects_truncated_header() {
+        let buf = [0x00_u8, 0x01];
+        assert!(count_snappy_chunks(&buf).is_err());
     }
 
     #[test]
@@ -2703,5 +2617,73 @@ mod proto_tests {
         let _table = tst::TableModelArchive::default();
         
         println!("All essential types available!");
+    }
+}
+
+// Test IWA parsing
+#[cfg(test)]
+mod iwa_tests {
+    use super::generated::kn::SlideArchive;
+    use super::iwa::*;
+    use prost::Message;
+    use std::fs;
+    
+    #[test]
+    fn test_parse_real_iwa() {
+        // Use raw unzipped Slide file
+        let data = fs::read("/tmp/rust_raw_test/Index/Slide-4061487.iwa")
+            .expect("Need to run: keynote_tool pkg unpack first");
+
+        let decompressed = decompress_iwa(&data).expect("Failed to decompress");
+        let archives = parse_archives(&decompressed).expect("Failed to parse");
+        
+        println!("Found {} archives", archives.len());
+        for arch in &archives {
+            println!("  Archive {}: {} objects", arch.identifier, arch.objects.len());
+            for obj in &arch.objects {
+                println!("    Type {}: {} bytes", obj.message_type, obj.data.len());
+            }
+        }
+        
+        assert_eq!(archives.len(), 15, "Expected known archive count");
+        assert_eq!(
+            archives[0].identifier,
+            4061487,
+            "First archive should be SlideArchive container"
+        );
+        assert_eq!(
+            archives[0].objects.len(),
+            1,
+            "First archive should contain exactly one object"
+        );
+        assert_eq!(
+            archives[0].objects[0].message_type,
+            5,
+            "First object type should be SlideArchive (type 5)"
+        );
+
+        let slide = SlideArchive::decode(archives[0].objects[0].data.as_slice())
+            .expect("Decode first object as SlideArchive");
+        println!(
+            "Decoded SlideArchive: owned_drawables={}",
+            slide.owned_drawables.len()
+        );
+    }
+}
+
+#[cfg(test)]
+mod debug_tests {
+    use super::iwa::*;
+    use std::fs;
+    
+    #[test]
+    fn test_decompress() {
+        let data = fs::read("/tmp/rust_raw_test/Index/Slide-4061487.iwa").unwrap();
+        println!("Raw size: {}", data.len());
+        println!("First 20 raw bytes: {:02x?}", &data[0..20]);
+        
+        let decompressed = decompress_iwa(&data).unwrap();
+        println!("Decompressed size: {}", decompressed.len());
+        println!("First 50 decompressed bytes: {:02x?}", &decompressed[0..50.min(decompressed.len())]);
     }
 }
