@@ -6,6 +6,8 @@ use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand};
@@ -141,6 +143,8 @@ enum ObjectCommand {
 
 #[derive(Subcommand, Debug)]
 enum SlideCommand {
+    /// List slide archive IDs and drawable counts.
+    List(SlideListArgs),
     /// Inspect unpacked slide contents.
     Inspect(SlideInspectArgs),
 }
@@ -380,6 +384,12 @@ struct SlideInspectArgs {
     verbose: bool,
 }
 
+#[derive(Args, Debug, Clone)]
+struct SlideListArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+}
+
 #[derive(Default, Debug)]
 struct IwaStats {
     compressed_bytes: usize,
@@ -389,6 +399,8 @@ struct IwaStats {
     message_count: usize,
     message_types: BTreeMap<u32, usize>,
 }
+
+static UUID_SEQ: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 struct DeckSpec {
@@ -1401,31 +1413,783 @@ fn run_text_add(args: &TextAddArgs) -> Result<()> {
     if !args.list_styles && args.text.is_none() {
         bail!("text add requires --text unless --list-styles is used");
     }
-    let mut tool_args = vec![args.unpacked_dir.display().to_string()];
-    if let Some(text) = &args.text {
-        tool_args.push("--text".to_string());
-        tool_args.push(text.clone());
-    }
-    tool_args.extend_from_slice(&[
-        "--x".to_string(),
-        args.x.to_string(),
-        "--y".to_string(),
-        args.y.to_string(),
-        "--width".to_string(),
-        args.width.to_string(),
-        "--height".to_string(),
-        args.height.to_string(),
-        "--style".to_string(),
-        args.style.clone(),
-        "--opacity".to_string(),
-        args.opacity.to_string(),
-        "--angle".to_string(),
-        args.angle.to_string(),
-    ]);
     if args.list_styles {
-        tool_args.push("--list-styles".to_string());
+        print_text_style_presets();
+        return Ok(());
     }
-    run_python_tool("add_text_box.py", &tool_args)
+    let text = args.text.clone().unwrap_or_default();
+    native_add_text_box(
+        &args.unpacked_dir,
+        &text,
+        args.x,
+        args.y,
+        args.width,
+        args.height,
+        &args.style,
+        args.opacity,
+        args.angle,
+    )
+}
+
+fn text_style_preset(style: &str) -> Option<(&'static str, &'static str)> {
+    match style {
+        "title" => Some(("4060465", "Large bold title")),
+        "heading" => Some(("4060475", "Section heading")),
+        "body" => Some(("4061022", "Regular body text")),
+        "caption" => Some(("4061756", "Small caption text")),
+        "small" => Some(("4060521", "Smallest text")),
+        "huge" => Some(("4060471", "Massive display text")),
+        _ => None,
+    }
+}
+
+fn print_text_style_presets() {
+    let presets = [
+        ("title", "Large bold title", "4060465"),
+        ("heading", "Section heading", "4060475"),
+        ("body", "Regular body text", "4061022"),
+        ("caption", "Small caption text", "4061756"),
+        ("small", "Smallest text", "4060521"),
+        ("huge", "Massive display text", "4060471"),
+    ];
+    println!("Available style presets:\n");
+    for (name, desc, id) in presets {
+        println!("  {:12} - {} (ID: {})", name, desc, id);
+    }
+    println!("\nOr use a numeric style ID directly (e.g., --style 4060472)");
+}
+
+#[derive(Debug, Clone)]
+struct TextStyleIds {
+    paragraph_style: String,
+    list_style: String,
+    shape_style: String,
+    stylesheet: String,
+}
+
+fn find_max_archive_id(unpacked_dir: &Path) -> Result<u64> {
+    let mut max_id = 0u64;
+    let index_dir = unpacked_dir.join("Index");
+    if !index_dir.exists() {
+        bail!("Missing Index directory: {}", index_dir.display());
+    }
+    for entry in std::fs::read_dir(index_dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
+            continue;
+        }
+        let content = std::fs::read_to_string(&path)?;
+        let data: Value = serde_yaml::from_str(&content)?;
+        if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
+            for chunk in chunks {
+                if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                    for archive in archives {
+                        if let Some(id) = archive_id(archive)
+                            && let Ok(parsed) = id.parse::<u64>()
+                        {
+                            max_id = max_id.max(parsed);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(max_id)
+}
+
+fn find_text_style_ids(unpacked_dir: &Path, paragraph_override: &str) -> Result<TextStyleIds> {
+    let stylesheet_path = unpacked_dir.join("Index/DocumentStylesheet.iwa.yaml");
+    let content = std::fs::read_to_string(&stylesheet_path)
+        .with_context(|| format!("read {}", stylesheet_path.display()))?;
+    let data: Value = serde_yaml::from_str(&content)?;
+
+    let mut list_style: Option<String> = None;
+    let mut shape_style: Option<String> = None;
+    let mut stylesheet: Option<String> = None;
+
+    if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                for archive in archives {
+                    let aid = archive_id(archive).unwrap_or_default();
+                    if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                        for obj in objects {
+                            let pbtype = obj.get("_pbtype").and_then(|p| p.as_str()).unwrap_or("");
+                            if pbtype.contains("ListStyleArchive") && list_style.is_none() {
+                                list_style = Some(aid.clone());
+                            }
+                            if pbtype.contains("ShapeStyleArchive") && shape_style.is_none() {
+                                shape_style = Some(aid.clone());
+                            }
+                            if pbtype == "TSS.StylesheetArchive" && stylesheet.is_none() {
+                                stylesheet = Some(aid.clone());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let list_style = list_style.ok_or_else(|| anyhow::anyhow!("ListStyleArchive not found"))?;
+    let shape_style = shape_style.ok_or_else(|| anyhow::anyhow!("ShapeStyleArchive not found"))?;
+    let stylesheet = stylesheet.ok_or_else(|| anyhow::anyhow!("StylesheetArchive not found"))?;
+
+    Ok(TextStyleIds {
+        paragraph_style: paragraph_override.to_string(),
+        list_style,
+        shape_style,
+        stylesheet,
+    })
+}
+
+fn find_stylesheet_archive_by_id(unpacked_dir: &Path, archive_id_target: &str) -> Result<Value> {
+    let stylesheet_path = unpacked_dir.join("Index/DocumentStylesheet.iwa.yaml");
+    let content = std::fs::read_to_string(&stylesheet_path)
+        .with_context(|| format!("read {}", stylesheet_path.display()))?;
+    let data: Value = serde_yaml::from_str(&content)?;
+    if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                for archive in archives {
+                    if archive_id(archive).as_deref() == Some(archive_id_target) {
+                        return Ok(archive.clone());
+                    }
+                }
+            }
+        }
+    }
+    bail!(
+        "Could not find shape style archive {} in stylesheet",
+        archive_id_target
+    )
+}
+
+fn extract_archive_object_refs(archive: &Value) -> Vec<String> {
+    let mut refs = Vec::new();
+    let Some(message_infos) = archive
+        .get("header")
+        .and_then(|h| h.get("messageInfos"))
+        .and_then(|m| m.as_sequence())
+    else {
+        return refs;
+    };
+    for msg in message_infos {
+        if let Some(obj_refs) = msg.get("objectReferences").and_then(|r| r.as_sequence()) {
+            for r in obj_refs {
+                if let Some(id) = value_id_string(r) {
+                    refs.push(id);
+                }
+            }
+        }
+    }
+    refs
+}
+
+fn increment_numeric_field(map: &mut serde_yaml::Mapping, key: &str) -> Result<()> {
+    let key_value = Value::String(key.to_string());
+    let next = match map.get(&key_value) {
+        Some(Value::Number(n)) => n.as_i64().unwrap_or(0) + 1,
+        Some(Value::String(s)) => s.parse::<i64>().unwrap_or(0) + 1,
+        _ => 1,
+    };
+    map.insert(key_value, serde_yaml::to_value(next)?);
+    Ok(())
+}
+
+fn create_text_style_opacity_override(
+    base_style_archive: &Value,
+    new_style_id: &str,
+    opacity: f64,
+) -> Result<Value> {
+    let mut style_archive = base_style_archive.clone();
+    if let Some(header) = style_archive.get_mut("header").and_then(|h| h.as_mapping_mut()) {
+        header.insert(
+            Value::String("identifier".to_string()),
+            Value::String(new_style_id.to_string()),
+        );
+    }
+
+    let Some(obj) = style_archive
+        .get_mut("objects")
+        .and_then(|o| o.as_sequence_mut())
+        .and_then(|o| o.first_mut())
+    else {
+        return Ok(style_archive);
+    };
+
+    let had_opacity;
+    {
+        let Some(super_map) = obj.get_mut("super").and_then(|s| s.as_mapping_mut()) else {
+            return Ok(style_archive);
+        };
+
+        let shape_props_value = super_map
+            .entry(Value::String("shapeProperties".to_string()))
+            .or_insert(Value::Mapping(serde_yaml::Mapping::new()));
+        let Some(shape_props) = shape_props_value.as_mapping_mut() else {
+            return Ok(style_archive);
+        };
+        had_opacity = shape_props.contains_key(&Value::String("opacity".to_string()));
+        shape_props.insert(
+            Value::String("opacity".to_string()),
+            serde_yaml::to_value(opacity)?,
+        );
+
+        if !had_opacity {
+            increment_numeric_field(super_map, "overrideCount")?;
+        }
+    }
+
+    if !had_opacity
+        && let Some(obj_map) = obj.as_mapping_mut()
+    {
+        increment_numeric_field(obj_map, "overrideCount")?;
+    }
+
+    Ok(style_archive)
+}
+
+fn parse_archive_yaml(yaml: &str, context: &str) -> Result<Value> {
+    serde_yaml::from_str(yaml).with_context(|| format!("parse generated YAML for {}", context))
+}
+
+fn create_text_box_archives(
+    text: &str,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    storage_id: &str,
+    shape_id: &str,
+    caption_id: &str,
+    title_id: &str,
+    slide_id: &str,
+    styles: &TextStyleIds,
+    shape_style_id: &str,
+    angle: f64,
+) -> Result<Vec<Value>> {
+    let text_literal = serde_json::to_string(text)?;
+
+    let storage_yaml = format!(
+        r#"
+header:
+  _pbtype: TSP.ArchiveInfo
+  identifier: '{storage_id}'
+  messageInfos:
+    - objectReferences:
+        - '{paragraph_style}'
+        - '{list_style}'
+      type: 2001
+      version: [1, 0, 5]
+objects:
+  - _pbtype: TSWP.StorageArchive
+    inDocument: true
+    styleSheet:
+      identifier: '{stylesheet}'
+    tableDropCapStyle:
+      entries:
+        - characterIndex: 0
+    tableLanguage:
+      entries:
+        - characterIndex: 0
+          object: en
+    tableListStyle:
+      entries:
+        - characterIndex: 0
+          object:
+            identifier: '{list_style}'
+    tableParaBidi:
+      entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+    tableParaData:
+      entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+    tableParaStarts:
+      entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+    tableParaStyle:
+      entries:
+        - characterIndex: 0
+          object:
+            identifier: '{paragraph_style}'
+    text:
+      - {text_literal}
+"#,
+        storage_id = storage_id,
+        paragraph_style = styles.paragraph_style,
+        list_style = styles.list_style,
+        stylesheet = styles.stylesheet,
+        text_literal = text_literal,
+    );
+
+    let caption_yaml = format!(
+        r#"
+header:
+  _pbtype: TSP.ArchiveInfo
+  identifier: '{caption_id}'
+  messageInfos:
+    - type: 3097
+      version: [10, 1, 0]
+objects:
+  - _pbtype: TSD.StandinCaptionArchive
+"#,
+        caption_id = caption_id
+    );
+
+    let title_yaml = format!(
+        r#"
+header:
+  _pbtype: TSP.ArchiveInfo
+  identifier: '{title_id}'
+  messageInfos:
+    - type: 3097
+      version: [10, 1, 0]
+objects:
+  - _pbtype: TSD.StandinCaptionArchive
+"#,
+        title_id = title_id
+    );
+
+    let shape_yaml = format!(
+        r#"
+header:
+  _pbtype: TSP.ArchiveInfo
+  identifier: '{shape_id}'
+  messageInfos:
+    - fieldInfos:
+        - path:
+            path: [6]
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path: [1, 1, 12]
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path: [1, 1, 13]
+          unknownFieldRule: IgnoreAndPreserve
+      objectReferences:
+        - '{caption_id}'
+        - '{title_id}'
+        - '{shape_style_id}'
+        - '{storage_id}'
+      type: 2011
+      version: [1, 0, 5]
+objects:
+  - _pbtype: TSWP.ShapeInfoArchive
+    deprecatedStorage:
+      identifier: '{storage_id}'
+    isTextBox: true
+    ownedStorage:
+      identifier: '{storage_id}'
+    super:
+      pathsource:
+        bezierPathSource:
+          naturalSize:
+            height: {height}
+            width: {width}
+          path:
+            elements:
+              - points:
+                  - x: 0.0
+                    y: 0.0
+                type: moveTo
+              - points:
+                  - x: {width}
+                    y: 0.0
+                type: lineTo
+              - points:
+                  - x: {width}
+                    y: {height}
+                type: lineTo
+              - points:
+                  - x: 0.0
+                    y: {height}
+                type: lineTo
+              - type: closeSubpath
+        horizontalFlip: false
+        verticalFlip: false
+      strokePatternOffsetDistance: 0.0
+      style:
+        identifier: '{shape_style_id}'
+      super:
+        aspectRatioLocked: false
+        caption:
+          identifier: '{caption_id}'
+        captionHidden: false
+        geometry:
+          angle: {angle}
+          flags: 3
+          position:
+            x: {x}
+            y: {y}
+          size:
+            height: {height}
+            width: {width}
+        locked: false
+        parent:
+          identifier: '{slide_id}'
+        title:
+          identifier: '{title_id}'
+        titleHidden: false
+"#,
+        shape_id = shape_id,
+        caption_id = caption_id,
+        title_id = title_id,
+        shape_style_id = shape_style_id,
+        storage_id = storage_id,
+        width = width,
+        height = height,
+        angle = angle,
+        x = x,
+        y = y,
+        slide_id = slide_id,
+    );
+
+    Ok(vec![
+        parse_archive_yaml(&storage_yaml, "StorageArchive")?,
+        parse_archive_yaml(&caption_yaml, "caption archive")?,
+        parse_archive_yaml(&title_yaml, "title archive")?,
+        parse_archive_yaml(&shape_yaml, "ShapeInfoArchive")?,
+    ])
+}
+
+fn load_primary_slide_with_id(unpacked_dir: &Path) -> Result<(PathBuf, Value, String)> {
+    let slide_path = find_slide_yaml(unpacked_dir)?;
+    let content = std::fs::read_to_string(&slide_path)?;
+    let data: Value = serde_yaml::from_str(&content)?;
+
+    if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                for archive in archives {
+                    let Some(id) = archive_id(archive) else {
+                        continue;
+                    };
+                    if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                        for obj in objects {
+                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("KN.SlideArchive") {
+                                return Ok((slide_path, data, id));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    bail!("Could not find KN.SlideArchive in {}", slide_path.display())
+}
+
+fn ensure_seq_at<'a>(map: &'a mut serde_yaml::Mapping, key: &str) -> &'a mut Vec<Value> {
+    let value = map
+        .entry(Value::String(key.to_string()))
+        .or_insert(Value::Sequence(Vec::new()));
+    if !value.is_sequence() {
+        *value = Value::Sequence(Vec::new());
+    }
+    value.as_sequence_mut().expect("sequence guaranteed")
+}
+
+fn update_slide_for_new_text(slide_data: &mut Value, shape_id: &str) -> Result<()> {
+    let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+        bail!("Slide YAML missing chunks");
+    };
+    for chunk in chunks {
+        let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+            continue;
+        };
+        for archive in archives {
+            let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) else {
+                continue;
+            };
+            for obj in objects {
+                if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("KN.SlideArchive") {
+                    continue;
+                }
+                let Some(obj_map) = obj.as_mapping_mut() else {
+                    continue;
+                };
+
+                let owned = ensure_seq_at(obj_map, "ownedDrawables");
+                owned.push(parse_archive_yaml(&format!("identifier: '{}'", shape_id), "owned drawable ref")?);
+
+                let z_order = ensure_seq_at(obj_map, "drawablesZOrder");
+                z_order.push(parse_archive_yaml(&format!("identifier: '{}'", shape_id), "z-order ref")?);
+
+                if let Some(header) = archive.get_mut("header").and_then(|h| h.as_mapping_mut()) {
+                    let infos = ensure_seq_at(header, "messageInfos");
+                    if infos.is_empty() {
+                        infos.push(Value::Mapping(serde_yaml::Mapping::new()));
+                    }
+                    if let Some(info_map) = infos
+                        .first_mut()
+                        .and_then(|v| v.as_mapping_mut())
+                    {
+                        let refs = ensure_seq_at(info_map, "objectReferences");
+                        if !refs.iter().any(|r| value_id_string(r).as_deref() == Some(shape_id)) {
+                            refs.push(Value::String(shape_id.to_string()));
+                        }
+                    }
+                }
+                return Ok(());
+            }
+        }
+    }
+    bail!("No KN.SlideArchive found in slide YAML")
+}
+
+fn generate_uuid_pair() -> (String, String) {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let seq = UUID_SEQ.fetch_add(1, Ordering::Relaxed) as u128;
+    let lower = ((now ^ (seq << 1)) & (u64::MAX as u128)) as u64;
+    let upper = (((now >> 64) ^ seq) & (u64::MAX as u128)) as u64;
+    (lower.to_string(), upper.to_string())
+}
+
+fn dedup_sort_ids(ids: Vec<String>) -> Vec<String> {
+    let mut uniq: BTreeSet<String> = BTreeSet::new();
+    for id in ids {
+        uniq.insert(id);
+    }
+    let mut out: Vec<String> = uniq.into_iter().collect();
+    out.sort_by(|a, b| sortable_id_key(a).cmp(&sortable_id_key(b)));
+    out
+}
+
+fn update_metadata_for_text_add(
+    unpacked_dir: &Path,
+    slide_id: &str,
+    new_ids: &[String],
+    stylesheet_id: &str,
+    external_style_refs: &[String],
+) -> Result<()> {
+    let metadata_path = unpacked_dir.join("Index/Metadata.iwa.yaml");
+    let content = std::fs::read_to_string(&metadata_path)
+        .with_context(|| format!("read {}", metadata_path.display()))?;
+    let mut metadata: Value = serde_yaml::from_str(&content)?;
+
+    let max_new_id = new_ids
+        .iter()
+        .filter_map(|s| s.parse::<u64>().ok())
+        .max()
+        .unwrap_or(0);
+
+    let Some(chunks) = metadata.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+        bail!("Metadata missing chunks");
+    };
+
+    let mut updated = false;
+    for chunk in chunks {
+        let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+            continue;
+        };
+        for archive in archives {
+            let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) else {
+                continue;
+            };
+            for obj in objects {
+                if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("TSP.PackageMetadata") {
+                    continue;
+                }
+                let Some(obj_map) = obj.as_mapping_mut() else {
+                    continue;
+                };
+
+                obj_map.insert(
+                    Value::String("lastObjectIdentifier".to_string()),
+                    serde_yaml::to_value(max_new_id)?,
+                );
+
+                let components = ensure_seq_at(obj_map, "components");
+                for component in components {
+                    let comp_id = component
+                        .get("identifier")
+                        .and_then(value_id_string)
+                        .unwrap_or_default();
+                    if comp_id != slide_id {
+                        continue;
+                    }
+                    let Some(comp_map) = component.as_mapping_mut() else {
+                        continue;
+                    };
+
+                    let uuid_entries = ensure_seq_at(comp_map, "objectUuidMapEntries");
+                    for id in new_ids {
+                        let (lower, upper) = generate_uuid_pair();
+                        let entry_yaml = format!(
+                            "identifier: '{id}'\nuuid:\n  lower: '{lower}'\n  upper: '{upper}'\n"
+                        );
+                        uuid_entries.push(parse_archive_yaml(&entry_yaml, "metadata uuid entry")?);
+                    }
+
+                    let ext_refs = ensure_seq_at(comp_map, "externalReferences");
+                    for style_id in external_style_refs {
+                        let exists = ext_refs.iter().any(|r| {
+                            let c = r
+                                .get("componentIdentifier")
+                                .and_then(value_id_string)
+                                .unwrap_or_default();
+                            let o = r
+                                .get("objectIdentifier")
+                                .and_then(value_id_string)
+                                .unwrap_or_default();
+                            c == stylesheet_id && o == *style_id
+                        });
+                        if !exists {
+                            let ref_yaml = format!(
+                                "componentIdentifier: '{stylesheet_id}'\nobjectIdentifier: '{style_id}'\n"
+                            );
+                            ext_refs.push(parse_archive_yaml(&ref_yaml, "external reference")?);
+                        }
+                    }
+
+                    updated = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    if !updated {
+        bail!(
+            "Could not update metadata component for slide identifier {}",
+            slide_id
+        );
+    }
+
+    let out = serde_yaml::to_string(&metadata)?;
+    std::fs::write(&metadata_path, out)?;
+    Ok(())
+}
+
+fn native_add_text_box(
+    unpacked_dir: &Path,
+    text: &str,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    style: &str,
+    opacity: f64,
+    angle: f64,
+) -> Result<()> {
+    let (paragraph_style, style_desc) = if let Some((id, desc)) = text_style_preset(style) {
+        (id.to_string(), desc.to_string())
+    } else if style.chars().all(|c| c.is_ascii_digit()) {
+        (style.to_string(), format!("Custom style ID {}", style))
+    } else {
+        bail!("Unknown style '{}'. Use --list-styles to see options.", style);
+    };
+
+    let styles = find_text_style_ids(unpacked_dir, &paragraph_style)?;
+    let (slide_path, mut slide_data, slide_id) = load_primary_slide_with_id(unpacked_dir)?;
+    let mut max_id = find_max_archive_id(unpacked_dir)?;
+
+    let mut style_override_archive: Option<Value> = None;
+    let mut shape_style_id = styles.shape_style.clone();
+    let mut external_style_refs = vec![
+        styles.paragraph_style.clone(),
+        styles.list_style.clone(),
+        styles.shape_style.clone(),
+    ];
+
+    if (opacity - 1.0).abs() > f64::EPSILON {
+        max_id += 1;
+        let style_override_id = max_id.to_string();
+        let base_style = find_stylesheet_archive_by_id(unpacked_dir, &styles.shape_style)?;
+        let override_archive =
+            create_text_style_opacity_override(&base_style, &style_override_id, opacity)?;
+        shape_style_id = style_override_id;
+        external_style_refs = vec![styles.paragraph_style.clone(), styles.list_style.clone()];
+        external_style_refs.extend(extract_archive_object_refs(&override_archive));
+        style_override_archive = Some(override_archive);
+    }
+
+    max_id += 1;
+    let storage_id = max_id.to_string();
+    max_id += 1;
+    let shape_id = max_id.to_string();
+    max_id += 1;
+    let caption_id = max_id.to_string();
+    max_id += 1;
+    let title_id = max_id.to_string();
+
+    let mut new_ids = vec![
+        storage_id.clone(),
+        shape_id.clone(),
+        caption_id.clone(),
+        title_id.clone(),
+    ];
+    if let Some(archive) = &style_override_archive
+        && let Some(id) = archive_id(archive)
+    {
+        new_ids.insert(0, id);
+    }
+
+    let mut archives = create_text_box_archives(
+        text,
+        x,
+        y,
+        width,
+        height,
+        &storage_id,
+        &shape_id,
+        &caption_id,
+        &title_id,
+        &slide_id,
+        &styles,
+        &shape_style_id,
+        angle,
+    )?;
+    if let Some(style_archive) = style_override_archive {
+        archives.insert(0, style_archive);
+    }
+
+    let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+        bail!("Slide YAML missing chunks");
+    };
+    if chunks.is_empty() {
+        bail!("Slide YAML has no chunks");
+    }
+    let Some(first_archives) = chunks[0].get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+        bail!("Slide YAML chunk missing archives");
+    };
+    first_archives.extend(archives);
+
+    update_slide_for_new_text(&mut slide_data, &shape_id)?;
+    let slide_out = serde_yaml::to_string(&slide_data)?;
+    std::fs::write(&slide_path, slide_out)?;
+
+    let dedup_refs = dedup_sort_ids(external_style_refs);
+    update_metadata_for_text_add(
+        unpacked_dir,
+        &slide_id,
+        &new_ids,
+        &styles.stylesheet,
+        &dedup_refs,
+    )?;
+
+    println!(
+        "✓ Added text box '{}' style={} ({}) at ({:.1}, {:.1}) size {:.1}x{:.1}",
+        if text.len() > 40 { &text[..40] } else { text },
+        style,
+        style_desc,
+        x,
+        y,
+        width,
+        height
+    );
+    Ok(())
 }
 
 fn run_text_find_replace(args: &TextFindReplaceArgs) -> Result<()> {
@@ -2366,6 +3130,62 @@ fn run_slide_inspect(args: &SlideInspectArgs) -> Result<()> {
     native_inspect_slide(&args.unpacked_dir, args.verbose)
 }
 
+fn run_slide_list(args: &SlideListArgs) -> Result<()> {
+    native_list_slides(&args.unpacked_dir)
+}
+
+fn native_list_slides(unpacked_dir: &Path) -> Result<()> {
+    let index_dir = unpacked_dir.join("Index");
+    if !index_dir.exists() {
+        bail!("Missing Index directory: {}", index_dir.display());
+    }
+
+    let mut slide_files: Vec<PathBuf> = std::fs::read_dir(&index_dir)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
+                .unwrap_or(false)
+        })
+        .collect();
+    slide_files.sort();
+
+    for path in slide_files {
+        let content = std::fs::read_to_string(&path)?;
+        let data: Value = serde_yaml::from_str(&content)?;
+        if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
+            for chunk in chunks {
+                if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                    for archive in archives {
+                        let Some(id) = archive_id(archive) else {
+                            continue;
+                        };
+                        let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) else {
+                            continue;
+                        };
+                        for obj in objects {
+                            if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("KN.SlideArchive") {
+                                continue;
+                            }
+                            let drawable_count = obj
+                                .get("drawablesZOrder")
+                                .and_then(|d| d.as_sequence())
+                                .map(|d| d.len())
+                                .unwrap_or(0);
+                            println!("id={} drawables={}", id, drawable_count);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
 fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
     let index_dir = unpacked_dir.join("Index");
     if !index_dir.exists() {
@@ -2832,6 +3652,7 @@ fn main() -> Result<()> {
             ObjectCommand::Reorder(args) => run_object_reorder(&args)?,
         },
         Commands::Slide { command } => match command {
+            SlideCommand::List(args) => run_slide_list(&args)?,
             SlideCommand::Inspect(args) => run_slide_inspect(&args)?,
         },
 
