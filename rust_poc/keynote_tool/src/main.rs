@@ -1662,11 +1662,148 @@ fn run_object_reorder(args: &ObjectReorderArgs) -> Result<()> {
 }
 
 fn run_slide_inspect(args: &SlideInspectArgs) -> Result<()> {
-    let mut tool_args = vec![args.unpacked_dir.display().to_string()];
-    if args.verbose {
-        tool_args.push("--verbose".to_string());
+    native_inspect_slide(&args.unpacked_dir, args.verbose)
+}
+
+fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
+    let index_dir = unpacked_dir.join("Index");
+    if !index_dir.exists() {
+        bail!("Missing Index directory: {}", index_dir.display());
     }
-    run_python_tool("inspect_slide.py", &tool_args)
+    
+    println!("Inspecting: {}\n", unpacked_dir.display());
+    
+    let mut type_counts: HashMap<String, usize> = HashMap::new();
+    let mut text_items: Vec<(String, String)> = Vec::new();  // (id, text)
+    let mut images: Vec<(String, f64, f64, f64, f64)> = Vec::new();  // (id, w, h, x, y)
+    let mut tables: Vec<(String, String)> = Vec::new();  // (id, file)
+    
+    for entry in std::fs::read_dir(&index_dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
+            continue;
+        }
+        
+        let content = std::fs::read_to_string(&path)?;
+        let data: Value = serde_yaml::from_str(&content).unwrap_or(Value::Null);
+        let filename = path.file_name().unwrap_or_default().to_string_lossy().to_string();
+        
+        if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
+            for chunk in chunks {
+                if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                    for archive in archives {
+                        let id = archive.get("header")
+                            .and_then(|h| h.get("identifier"))
+                            .map(|i| match i {
+                                Value::Number(n) => n.to_string(),
+                                Value::String(s) => s.clone(),
+                                _ => String::new(),
+                            })
+                            .unwrap_or_default();
+                        
+                        if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                            for obj in objects {
+                                let pbtype = obj.get("_pbtype")
+                                    .and_then(|p| p.as_str())
+                                    .unwrap_or("Unknown")
+                                    .to_string();
+                                
+                                *type_counts.entry(pbtype.clone()).or_insert(0) += 1;
+                                
+                                // Collect text items
+                                if pbtype == "TSWP.StorageArchive" {
+                                    if let Some(text_arr) = obj.get("text").and_then(|t| t.as_sequence()) {
+                                        if let Some(first) = text_arr.first().and_then(|t| t.as_str()) {
+                                            let trimmed = first.trim();
+                                            if !trimmed.is_empty() {
+                                                let display = if trimmed.len() > 80 {
+                                                    format!("{}...", &trimmed[..77])
+                                                } else {
+                                                    trimmed.to_string()
+                                                };
+                                                text_items.push((id.clone(), display));
+                                            }
+                                        }
+                                    }
+                                }
+                                
+                                // Collect images
+                                if pbtype == "TSD.ImageArchive" {
+                                    let geo = obj.get("super").and_then(|s| s.get("geometry"));
+                                    if let Some(g) = geo {
+                                        let w = g.get("size").and_then(|s| s.get("width")).and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                        let h = g.get("size").and_then(|s| s.get("height")).and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                        let x = g.get("position").and_then(|p| p.get("x")).and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                        let y = g.get("position").and_then(|p| p.get("y")).and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                        images.push((id.clone(), w, h, x, y));
+                                    }
+                                }
+                                
+                                // Collect tables
+                                if pbtype == "TST.TableModelArchive" {
+                                    tables.push((id.clone(), filename.clone()));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    // Print summary
+    println!("{}", "=".repeat(60));
+    println!("SUMMARY");
+    println!("{}", "=".repeat(60));
+    println!("Text boxes:  {}", text_items.len());
+    println!("Images:      {}", images.len());
+    println!("Tables:      {}", tables.len());
+    println!("Total archives: {}", type_counts.values().sum::<usize>());
+    
+    // Print text items
+    if !text_items.is_empty() {
+        println!("\n{}", "=".repeat(60));
+        println!("TEXT CONTENT");
+        println!("{}", "=".repeat(60));
+        for (id, text) in &text_items {
+            println!("  [{}] \"{}\"", id, text);
+        }
+    }
+    
+    // Print images
+    if !images.is_empty() {
+        println!("\n{}", "=".repeat(60));
+        println!("IMAGES");
+        println!("{}", "=".repeat(60));
+        for (id, w, h, x, y) in &images {
+            println!("  [{}] {:.0}x{:.0} at ({:.0}, {:.0})", id, w, h, x, y);
+        }
+    }
+    
+    // Print tables
+    if !tables.is_empty() {
+        println!("\n{}", "=".repeat(60));
+        println!("TABLES");
+        println!("{}", "=".repeat(60));
+        for (id, file) in &tables {
+            println!("  [{}] in {}", id, file);
+        }
+    }
+    
+    // Verbose: show all archive types
+    if verbose {
+        println!("\n{}", "=".repeat(60));
+        println!("ALL ARCHIVE TYPES");
+        println!("{}", "=".repeat(60));
+        let mut sorted: Vec<_> = type_counts.iter().collect();
+        sorted.sort_by(|a, b| b.1.cmp(a.1));
+        for (pbtype, count) in sorted {
+            println!("  {:4}  {}", count, pbtype);
+        }
+    }
+    
+    Ok(())
 }
 
 fn yaml_get<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
