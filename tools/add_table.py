@@ -9,6 +9,8 @@ This v1 tool uses an existing table as a seed object. It can:
 - set model dimensions (rows/cols + header rows/cols)
 - set top-left cell texts
 - set top-left cell fill colors
+- set header/body fills via table style refs
+- set border color/width via stroke layers
 
 Limitations:
 - A seed table must already exist in the deck (TST.TableInfoArchive + TableModelArchive).
@@ -277,6 +279,41 @@ def normalize_storage_runs(storage_obj: dict) -> None:
         ]
 
 
+def set_cell_style_fill(stylesheet_lookup: dict[str, tuple[dict, dict]], style_id: str, color: dict) -> bool:
+    entry = stylesheet_lookup.get(style_id)
+    if not entry:
+        return False
+    _, style_obj = entry
+    if style_obj.get("_pbtype") != "TST.CellStyleArchive":
+        return False
+    cell_props = style_obj.setdefault("cellProperties", {})
+    cell_props["cellFill"] = {"color": color}
+    return True
+
+
+def set_stroke_layer_style(stroke_layer_obj: dict, color: dict | None, width: float | None) -> int:
+    runs = stroke_layer_obj.get("strokeRuns", [])
+    touched = 0
+    for run in runs:
+        stroke = run.setdefault("stroke", {})
+        if color is not None:
+            stroke["color"] = color
+        if width is not None:
+            stroke["width"] = width
+            stroke.setdefault("cap", "ButtCap")
+            stroke.setdefault("join", "MiterJoin")
+            stroke.setdefault("miterLimit", 4.0)
+            if width > 0.0:
+                stroke["pattern"] = {
+                    "count": 0,
+                    "pattern": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                    "phase": 0.0,
+                    "type": "TSDSolidPattern",
+                }
+        touched += 1
+    return touched
+
+
 def add_table(
     unpacked_dir: str,
     rows: int,
@@ -289,6 +326,10 @@ def add_table(
     height: float,
     text_matrix: str | None,
     fill_matrix: str | None,
+    header_fill: str | None,
+    body_fill: str | None,
+    border_color: str | None,
+    border_width: float | None,
     slide_hint: str | None,
     in_place: bool,
 ) -> None:
@@ -502,6 +543,50 @@ def add_table(
             cell_props["cellFill"] = {"color": fill}
             applied_fill_styles += 1
 
+    header_fill_applied = 0
+    if header_fill:
+        header_color = parse_color(header_fill)
+        for field in ("headerRowStyle", "headerColumnStyle"):
+            style_id = model_obj.get(field, {}).get("identifier")
+            if style_id and set_cell_style_fill(stylesheet_lookup, style_id, header_color):
+                header_fill_applied += 1
+
+    body_fill_applied = 0
+    if body_fill:
+        body_color = parse_color(body_fill)
+        for field in ("bodyCellStyle", "footerRowStyle"):
+            style_id = model_obj.get(field, {}).get("identifier")
+            if style_id and set_cell_style_fill(stylesheet_lookup, style_id, body_color):
+                body_fill_applied += 1
+
+    border_runs_touched = 0
+    if border_color or border_width is not None:
+        stroke_sidecar_id = model_obj.get("strokeSidecar", {}).get("identifier")
+        stroke_color_obj = parse_color(border_color) if border_color else None
+        if stroke_sidecar_id and stroke_sidecar_id in calc_lookup:
+            _, stroke_obj = calc_lookup[stroke_sidecar_id]
+            layer_ids: set[str] = set()
+            for name in (
+                "topRowStrokeLayers",
+                "bottomRowStrokeLayers",
+                "leftColumnStrokeLayers",
+                "rightColumnStrokeLayers",
+            ):
+                for ref in stroke_obj.get(name, []):
+                    lid = ref.get("identifier")
+                    if lid:
+                        layer_ids.add(lid)
+            for layer_id in layer_ids:
+                layer_entry = calc_lookup.get(layer_id)
+                if not layer_entry:
+                    continue
+                _, layer_obj = layer_entry
+                if layer_obj.get("_pbtype") != "TST.StrokeLayerArchive":
+                    continue
+                border_runs_touched += set_stroke_layer_style(
+                    layer_obj, stroke_color_obj, border_width
+                )
+
     dump_yaml(slide_path, slide_data)
     dump_yaml(calc_path, calc_data)
     dump_yaml(meta_path, metadata_data)
@@ -523,6 +608,12 @@ def add_table(
         print(f"  fill updates: {applied_fill_styles}")
         if applied_fill_styles < len(fills):
             print("  warning: fewer distinct cell style refs than requested fill cells")
+    if header_fill:
+        print(f"  header fill styles updated: {header_fill_applied}")
+    if body_fill:
+        print(f"  body fill styles updated: {body_fill_applied}")
+    if border_color or border_width is not None:
+        print(f"  border runs updated: {border_runs_touched}")
     if created_new_table:
         print("  note: rows/text/fills are model-level and affect other tables sharing this model")
 
@@ -546,6 +637,10 @@ def main() -> None:
         "--fill-matrix",
         help="Cell fill color matrix, same format as text. Example: 'red|blue;#00FF00|yellow'",
     )
+    parser.add_argument("--header-fill", help="Header fill color (hex/rgb/name)")
+    parser.add_argument("--body-fill", help="Body/footer fill color (hex/rgb/name)")
+    parser.add_argument("--border-color", help="Border color (hex/rgb/name)")
+    parser.add_argument("--border-width", type=float, help="Border width in points")
     parser.add_argument("--slide", help="Slide archive ID or Slide-<id> (default: first slide)")
     parser.add_argument(
         "--in-place",
@@ -558,6 +653,8 @@ def main() -> None:
         raise ValueError("rows and cols must be > 0")
     if args.header_rows < 0 or args.header_cols < 0:
         raise ValueError("header rows/cols must be >= 0")
+    if args.border_width is not None and args.border_width < 0:
+        raise ValueError("border width must be >= 0")
 
     add_table(
         unpacked_dir=args.unpacked_dir,
@@ -571,6 +668,10 @@ def main() -> None:
         height=args.height,
         text_matrix=args.text_matrix,
         fill_matrix=args.fill_matrix,
+        header_fill=args.header_fill,
+        body_fill=args.body_fill,
+        border_color=args.border_color,
+        border_width=args.border_width,
         slide_hint=args.slide,
         in_place=args.in_place,
     )

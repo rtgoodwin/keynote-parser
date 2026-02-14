@@ -238,6 +238,56 @@ Variants:
 - `v4` `/private/tmp/SINGLE_SLIDE_BLANK_v4_drop_doc_aux`
   - From `v3`, removed `customFormatList` + `functionBrowserState` refs from `KN.DocumentArchive`
   - Removed corresponding archives (`4061720`, `4061721`) from `Index/Document.iwa.yaml`
+
+## 2026-02-14 Table Track Delta (`keynote-parser-vfn`)
+
+### Implemented
+
+- New tooling:
+  - `tools/add_table.py`
+  - `tools/inspect_table.py`
+  - `docs/TABLE_REVERSE_ENGINEERING_PLAYBOOK.md`
+
+### `add_table.py` current capabilities
+
+- Starter-table based workflow (requires existing `TST.TableInfoArchive`).
+- Creates new table drawable by default (`--in-place` to edit seed directly).
+- Handles:
+  - geometry (`--x --y --width --height`)
+  - dimensions (`--rows --cols --header-rows --header-cols`)
+  - cell text (`--text-matrix`)
+  - per-cell fill attempts (`--fill-matrix`, style-ref limited)
+  - region styling:
+    - `--header-fill`
+    - `--body-fill`
+  - border styling:
+    - `--border-color`
+    - `--border-width`
+
+### Key findings
+
+- Table text is practical to edit via:
+  - `baseDataStore.richTextTable` (`Index/Tables/DataList-...`)
+  - `baseDataStore.stringTable`
+- Header sizes are controlled by:
+  - `TST.HeaderStorageBucket.headers[].size`
+- Border visuals are controlled via:
+  - `TST.StrokeSidecarArchive` + `TST.StrokeLayerArchive.strokeRuns`
+- Core blocker for starter-free creation remains:
+  - `TST.Tile.rowInfos[].cellStorageBuffer` / `cellOffsets` encoding
+
+### Validation status
+
+- `add_table.py` + style flags pass local `unpack -> modify -> pack -> unpack` cycles.
+- On `/tmp/ops_table`:
+  - model dimensions updated correctly
+  - first rich text cells updated
+  - header/body style fills and stroke runs updated as expected
+
+### Known limitations
+
+- New duplicated table currently shares model graph with seed table unless deeper cloning is implemented.
+- Fill updates are style-ref based and may impact multiple cells sharing the same `TST.CellStyleArchive`.
   - Archive count dropped to `909`
 
 Current best working reduced baseline:

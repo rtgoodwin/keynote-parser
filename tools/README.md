@@ -10,6 +10,7 @@ keynote-parser unpack input.key -o ./work
 
 # 2. Inspect & modify
 python tools/inspect_slide.py ./work
+python tools/inspect_table.py ./work
 python tools/add_text_box.py ./work --text "Title" --style title --x 100 --y 50
 python tools/add_image.py ./work --image logo.png --x 700 --y 50 --width 150
 python tools/add_shape.py ./work --x 100 --y 200 --width 600 --height 300 --color "#336699"
@@ -29,6 +30,7 @@ keynote-parser pack ./work -o output.key
 | Tool | Purpose |
 |------|---------|
 | `inspect_slide.py` | Summary view of slide contents |
+| `inspect_table.py` | Deep table graph inspection (model/data/style/strokes) |
 | `add_text_box.py` | Add styled text (title/heading/body/caption) |
 | `add_image.py` | Add images with auto-scaling |
 | `add_shape.py` | Add colored rectangles |
@@ -66,6 +68,10 @@ keynote-parser pack ./work -o output.key
 --x, --y, --width, --height     Geometry
 --text-matrix                   "A|B;C|D" row-major text
 --fill-matrix                   "red|blue;#00FF00|yellow" row-major fills
+--header-fill                   Header fill color
+--body-fill                     Body/footer fill color
+--border-color                  Border color
+--border-width                  Border width (points)
 --in-place                      Edit seed table instead of duplicating
 ```
 Note: v1 requires an existing table in the deck (seed table).
