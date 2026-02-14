@@ -1,67 +1,73 @@
 # Keynote Manipulation Tools
 
-These tools work with unpacked Keynote presentations (via `keynote-parser`).
+Tools for programmatic Keynote slide manipulation via `keynote-parser`.
 
-## Workflow
+## Quick Start
 
 ```bash
 # 1. Unpack
-keynote-parser unpack presentation.key -o ./unpacked
+keynote-parser unpack input.key -o ./work
 
-# 2. Inspect
-python tools/inspect_slide.py ./unpacked
+# 2. Inspect & modify
+python tools/inspect_slide.py ./work
+python tools/add_text_box.py ./work --text "Title" --style title --x 100 --y 50
+python tools/add_image.py ./work --image logo.png --x 700 --y 50 --width 150
+python tools/add_shape.py ./work --x 100 --y 200 --width 600 --height 300 --color "#336699"
+python tools/find_replace_text.py ./work --find "DRAFT" --replace "FINAL"
 
-# 3. Modify
-python tools/add_text_box.py ./unpacked --text "Hello!" --style title
-python tools/add_image.py ./unpacked --image photo.jpg --x 100 --y 200
-python tools/find_replace_text.py ./unpacked --find "OLD" --replace "NEW"
+# 3. Query
+python tools/get_bounds.py ./work
+python tools/export_text.py ./work --output texts.json
 
 # 4. Repack
-keynote-parser pack ./unpacked -o output.key
+keynote-parser pack ./work -o output.key
 ```
 
 ## Available Tools
 
-### inspect_slide.py
-Show what's on a slide (text, images, tables).
+| Tool | Purpose |
+|------|---------|
+| `inspect_slide.py` | Summary view of slide contents |
+| `add_text_box.py` | Add styled text (title/heading/body/caption) |
+| `add_image.py` | Add images with auto-scaling |
+| `add_shape.py` | Add colored rectangles |
+| `find_replace_text.py` | Bulk text replacement |
+| `export_text.py` | Extract all text to JSON/CSV |
+| `get_bounds.py` | Query positions/sizes of objects |
 
-```bash
-python tools/inspect_slide.py <unpacked_dir> [-v]
-```
+## Tool Details
 
 ### add_text_box.py
-Add a styled text box to a slide.
-
 ```bash
-python tools/add_text_box.py <unpacked_dir> --text "Your text" [options]
+--style    title|heading|body|caption|small|huge (or style ID)
+--x, --y   Position
+--width, --height   Size
+```
 
-Options:
-  --style    Style preset: title, heading, body, caption, small, huge
-  --x, --y   Position (default: 200, 300)
-  --width, --height  Size (default: 400, 100)
+### add_shape.py
+```bash
+--color    "#FF0000" | "1,0,0" | red|green|blue|yellow|orange|purple|gray
+--x, --y, --width, --height   Geometry
 ```
 
 ### add_image.py
-Add an image to a slide.
-
 ```bash
-python tools/add_image.py <unpacked_dir> --image /path/to/image.jpg [options]
-
-Options:
-  --x, --y       Position (default: 200, 200)
-  --width        Display width (preserves aspect ratio)
-  --height       Display height (preserves aspect ratio)
+--image    Path to jpg/png/gif
+--width    Display width (auto-height) OR
+--height   Display height (auto-width)
 ```
 
 ### find_replace_text.py
-Bulk find and replace text across slides.
-
 ```bash
-python tools/find_replace_text.py <unpacked_dir> --find "old" --replace "new"
+--find     Text to find
+--replace  Replacement text
+--slide    Limit to specific slide (optional)
+```
 
-Options:
-  --slide    Limit to specific slide (ID or filename pattern)
-  --dry-run  Show what would change without modifying
+### get_bounds.py / export_text.py
+```bash
+--output   Write to file (default: stdout)
+--format   json|csv (export_text only)
 ```
 
 ## Requirements
@@ -69,7 +75,3 @@ Options:
 ```bash
 pip install pyyaml pillow
 ```
-
-## Technical Details
-
-See `docs/KEYNOTE_MANIPULATION_GUIDE.md` for format documentation.
