@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, HashMap};
+mod generated;
 use std::fs;
 use std::fs::File;
 use std::io::{Read, Write};
@@ -2674,5 +2675,33 @@ mod tests {
                 .expect("yaml parse");
         let hex = rgb_yaml_to_hex(&color).expect("hex");
         assert_eq!(hex, "#FF8000");
+    }
+}
+
+// Quick test of generated types
+#[cfg(test)]
+mod proto_tests {
+    use super::generated::*;
+    
+    #[test]
+    fn test_types_exist() {
+        // Core types
+        let _ref: tsp::Reference = tsp::Reference::default();
+        
+        // Slide types  
+        let _slide = kn::SlideArchive::default();
+        let _node = kn::SlideNodeArchive::default();
+        
+        // Shape types
+        let _shape = tsd::ShapeArchive::default();
+        let _geom = tsd::GeometryArchive::default();
+        
+        // Text types
+        let _text = tswp::StorageArchive::default();
+        
+        // Table types
+        let _table = tst::TableModelArchive::default();
+        
+        println!("All essential types available!");
     }
 }
