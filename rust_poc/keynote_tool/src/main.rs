@@ -1714,24 +1714,141 @@ fn run_object_move(args: &ObjectMoveArgs) -> Result<()> {
 }
 
 fn run_object_resize(args: &ObjectResizeArgs) -> Result<()> {
-    let mut tool_args = vec![
-        args.unpacked_dir.display().to_string(),
-        "--id".to_string(),
-        args.object_id.clone(),
-    ];
-    if let Some(width) = args.width {
-        tool_args.push("--width".to_string());
-        tool_args.push(width.to_string());
+    native_resize_object(
+        &args.unpacked_dir,
+        &args.object_id,
+        args.width,
+        args.height,
+        args.scale,
+    )
+}
+
+fn native_resize_object(
+    unpacked_dir: &Path,
+    obj_id: &str,
+    width: Option<f64>,
+    height: Option<f64>,
+    scale: Option<f64>,
+) -> Result<()> {
+    // Find slide file
+    let index_dir = unpacked_dir.join("Index");
+    let slide_path = std::fs::read_dir(&index_dir)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .find(|p| p.file_name()
+            .and_then(|n| n.to_str())
+            .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
+            .unwrap_or(false))
+        .ok_or_else(|| anyhow::anyhow!("No slide file found"))?;
+    
+    let content = std::fs::read_to_string(&slide_path)?;
+    let mut data: Value = serde_yaml::from_str(&content)?;
+    
+    // Find object by ID and resize
+    let obj_id_int: Option<i64> = obj_id.parse().ok();
+    let mut found = false;
+    let mut old_size = (0.0, 0.0);
+    let mut new_size = (0.0, 0.0);
+    
+    if let Some(chunks) = data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
+                for archive in archives {
+                    // Check if this archive matches the ID
+                    let matches = archive.get("header")
+                        .and_then(|h| h.get("identifier"))
+                        .map(|i| {
+                            match i {
+                                Value::Number(n) => n.as_i64() == obj_id_int,
+                                Value::String(s) => s == obj_id,
+                                _ => false,
+                            }
+                        })
+                        .unwrap_or(false);
+                    
+                    if !matches {
+                        continue;
+                    }
+                    
+                    if let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) {
+                        for obj in objects {
+                            // Find geometry (handles nesting)
+                            let geometry = if let Some(g) = obj.get_mut("super")
+                                .and_then(|s| s.get_mut("geometry")) {
+                                Some(g)
+                            } else if let Some(g) = obj.get_mut("geometry") {
+                                Some(g)
+                            } else {
+                                None
+                            };
+                            
+                            if let Some(geom) = geometry {
+                                if let Some(size) = geom.get_mut("size") {
+                                    let old_w = size.get("width").and_then(|v| v.as_f64()).unwrap_or(100.0);
+                                    let old_h = size.get("height").and_then(|v| v.as_f64()).unwrap_or(100.0);
+                                    old_size = (old_w, old_h);
+                                    
+                                    // Calculate new size
+                                    let (new_w, new_h) = if let Some(s) = scale {
+                                        (old_w * s, old_h * s)
+                                    } else {
+                                        (width.unwrap_or(old_w), height.unwrap_or(old_h))
+                                    };
+                                    new_size = (new_w, new_h);
+                                    
+                                    // Update size
+                                    if let Some(size_map) = size.as_mapping_mut() {
+                                        size_map.insert(
+                                            Value::String("width".to_string()),
+                                            Value::Number(new_w.into()),
+                                        );
+                                        size_map.insert(
+                                            Value::String("height".to_string()),
+                                            Value::Number(new_h.into()),
+                                        );
+                                    }
+                                    
+                                    found = true;
+                                }
+                            }
+                            
+                            // Update pathsource.bezierPathSource.naturalSize if exists
+                            if found {
+                                if let Some(ps) = obj.get_mut("pathsource") {
+                                    if let Some(bps) = ps.get_mut("bezierPathSource") {
+                                        if let Some(ns) = bps.get_mut("naturalSize") {
+                                            if let Some(ns_map) = ns.as_mapping_mut() {
+                                                ns_map.insert(
+                                                    Value::String("width".to_string()),
+                                                    Value::Number(new_size.0.into()),
+                                                );
+                                                ns_map.insert(
+                                                    Value::String("height".to_string()),
+                                                    Value::Number(new_size.1.into()),
+                                                );
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
-    if let Some(height) = args.height {
-        tool_args.push("--height".to_string());
-        tool_args.push(height.to_string());
+    
+    if !found {
+        bail!("Object {} not found or has no geometry", obj_id);
     }
-    if let Some(scale) = args.scale {
-        tool_args.push("--scale".to_string());
-        tool_args.push(scale.to_string());
-    }
-    run_python_tool("resize_object.py", &tool_args)
+    
+    // Write back
+    let yaml_str = serde_yaml::to_string(&data)?;
+    std::fs::write(&slide_path, yaml_str)?;
+    
+    println!("✓ Resized {}: {:.0}x{:.0} → {:.0}x{:.0}", 
+             obj_id, old_size.0, old_size.1, new_size.0, new_size.1);
+    Ok(())
 }
 
 fn run_object_reorder(args: &ObjectReorderArgs) -> Result<()> {
