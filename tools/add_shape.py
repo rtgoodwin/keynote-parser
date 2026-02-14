@@ -4,6 +4,7 @@ Add shapes to a Keynote slide.
 
 Usage:
     python add_shape.py <unpacked_dir> --type rect --x 100 --y 100 --width 200 --height 100 --color red
+    python add_shape.py <unpacked_dir> --type rect --gradient "red,blue" --gradient-angle 45
     python add_shape.py <unpacked_dir> --type oval --x 100 --y 100 --width 200 --height 200 --color blue
     python add_shape.py <unpacked_dir> --type line --x 100 --y 100 --x2 300 --y2 200 --color black
     python add_shape.py <unpacked_dir> --type roundrect --x 100 --y 100 --width 200 --height 100 --radius 20 --color green
@@ -51,6 +52,34 @@ def parse_color(color_str: str) -> dict:
         }
         r, g, b = colors.get(color_str.lower(), (0.5, 0.5, 0.5))
     return {'a': 1.0, 'r': r, 'g': g, 'b': b, 'model': 'rgb', 'rgbspace': 'srgb'}
+
+
+def parse_gradient_colors(gradient_str: str) -> list:
+    """Parse comma-separated gradient colors into stop colors."""
+    parts = [part.strip() for part in gradient_str.split(',') if part.strip()]
+    if len(parts) < 2:
+        raise ValueError("gradient requires at least 2 colors (e.g. --gradient 'red,blue')")
+    return [parse_color(part) for part in parts]
+
+
+def build_gradient_fill(stop_colors: list, gradient_type: str, gradient_angle_deg: float) -> dict:
+    """Build TSD.GradientArchive fill object."""
+    count = len(stop_colors)
+    stops = []
+    for idx, color in enumerate(stop_colors):
+        fraction = idx / (count - 1)
+        stops.append({'color': color, 'fraction': fraction, 'inflection': 0.5})
+
+    gradient = {
+        'advancedGradient': False,
+        'opacity': 1.0,
+        'stops': stops,
+        'type': 'Linear' if gradient_type == 'linear' else 'Radial',
+    }
+    if gradient_type == 'linear':
+        gradient['anglegradient'] = {'gradientangle': math.radians(gradient_angle_deg)}
+
+    return {'gradient': gradient}
 
 
 def make_rect_path(width: float, height: float) -> list:
@@ -234,7 +263,7 @@ def find_slide_info(unpacked_dir: Path) -> dict:
 def create_shape_archives(shape_id: str, style_id: str, caption_id: str, title_id: str,
                          slide_id: str, stylesheet_id: str,
                          x: float, y: float, width: float, height: float,
-                         path_elements: list, color: dict,
+                         path_elements: list, fill: dict,
                          stroke_width: float = 0, stroke_color: dict = None,
                          opacity: float = 1.0, angle: float = 0.0) -> list:
     """Create archives for a shape."""
@@ -242,7 +271,7 @@ def create_shape_archives(shape_id: str, style_id: str, caption_id: str, title_i
         stroke_color = parse_color('black')
 
     shape_properties = {
-        'fill': {'color': color},
+        'fill': fill,
         'stroke': {
             'cap': 'ButtCap', 'join': 'MiterJoin', 'miterLimit': 4.0,
             'width': stroke_width,
@@ -358,11 +387,14 @@ def update_metadata(unpacked_dir: Path, slide_id: str, new_ids: list) -> None:
 
 def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float, 
               width: float, height: float, color_str: str = 'blue',
+              gradient: str = None, gradient_type: str = 'linear', gradient_angle: float = 0.0,
               x2: float = None, y2: float = None, radius: float = 20,
               stroke_width: float = 0.0, stroke_color_str: str = 'black',
               opacity: float = 1.0, angle: float = 0.0) -> None:
     unpacked_dir = Path(unpacked_dir)
     color = parse_color(color_str)
+    gradient_colors = parse_gradient_colors(gradient) if gradient else None
+    fill = build_gradient_fill(gradient_colors, gradient_type, gradient_angle) if gradient_colors else {'color': color}
     stroke_color = parse_color(stroke_color_str)
     
     # Build path based on shape type
@@ -398,7 +430,10 @@ def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float,
     
     print(f"Adding {shape_type} to {unpacked_dir}")
     print(f"  Position: ({x}, {y}), Size: {width:.0f}x{height:.0f}")
-    print(f"  Color: RGB({color['r']:.2f}, {color['g']:.2f}, {color['b']:.2f})")
+    if gradient_colors:
+        print(f"  Gradient: {len(gradient_colors)} stops ({gradient_type}, angle={gradient_angle:.2f}°)")
+    else:
+        print(f"  Color: RGB({color['r']:.2f}, {color['g']:.2f}, {color['b']:.2f})")
     print(f"  Stroke width: {stroke_width}")
     print(f"  Stroke color: RGB({stroke_color['r']:.2f}, {stroke_color['g']:.2f}, {stroke_color['b']:.2f})")
     print(f"  Opacity: {opacity:.2f}")
@@ -419,7 +454,7 @@ def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float,
     archives = create_shape_archives(
         shape_id, style_id, caption_id, title_id,
         slide_info['id'], stylesheet_id,
-        x, y, width, height, path_elements, color, stroke_width, stroke_color, opacity, angle
+        x, y, width, height, path_elements, fill, stroke_width, stroke_color, opacity, angle
     )
     
     slide_info['data']['chunks'][0]['archives'].extend(archives)
@@ -457,6 +492,11 @@ Shape types:
     parser.add_argument('--y2', type=float, help='Line end Y (for line type)')
     parser.add_argument('--radius', '-r', type=float, default=20, help='Corner radius (for roundrect)')
     parser.add_argument('--color', '-c', default='blue', help='Fill color')
+    parser.add_argument('--gradient', default=None, help='Gradient colors, e.g. "red,blue" or "red,yellow,blue"')
+    parser.add_argument('--gradient-type', choices=['linear', 'radial'], default='linear',
+                        help='Gradient type (default: linear)')
+    parser.add_argument('--gradient-angle', type=float, default=0.0,
+                        help='Linear gradient angle in degrees')
     parser.add_argument('--stroke-width', type=float, default=0.0, help='Stroke width (0 disables visible border)')
     parser.add_argument('--stroke-color', default='black', help='Stroke color')
     parser.add_argument('--opacity', type=opacity_value, default=1.0, help='Opacity (0.0-1.0)')
@@ -465,7 +505,8 @@ Shape types:
     
     args = parser.parse_args()
     add_shape(args.unpacked_dir, args.type, args.x, args.y, args.width, args.height,
-              args.color, args.x2, args.y2, args.radius,
+              args.color, args.gradient, args.gradient_type, args.gradient_angle,
+              args.x2, args.y2, args.radius,
               args.stroke_width, args.stroke_color, args.opacity, args.angle)
 
 
