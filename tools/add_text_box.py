@@ -3,18 +3,53 @@
 Add a text box to a Keynote presentation.
 
 Usage:
-    python add_text_box.py <unpacked_dir> --text "Hello World" [--x 200] [--y 300] [--width 400] [--height 100]
+    python add_text_box.py <unpacked_dir> --text "Hello World" [options]
 
-Example:
-    keynote-parser unpack presentation.key -o ./unpacked
-    python tools/add_text_box.py ./unpacked --text "Added by script!"
-    keynote-parser pack ./unpacked -o output.key
+Options:
+    --x, --y           Position (default: 200, 300)
+    --width, --height  Size (default: 400, 100)
+    --style            Style preset: title, heading, body, caption, small
+                       Or a style ID like "4060464"
+
+Examples:
+    python tools/add_text_box.py ./unpacked --text "Big Title" --style title
+    python tools/add_text_box.py ./unpacked --text "Body text" --style body
+    python tools/add_text_box.py ./unpacked --text "Custom" --style 4060472
 """
 
 import argparse
 import random
 import yaml
 from pathlib import Path
+
+# Style presets mapped to paragraph style IDs
+# Based on Basic White theme styles
+STYLE_PRESETS = {
+    'title': {
+        'para': '4060465',   # HelveticaNeue-Bold 85pt
+        'desc': 'Large bold title'
+    },
+    'heading': {
+        'para': '4060475',   # HelveticaNeue-Bold 36pt
+        'desc': 'Section heading'
+    },
+    'body': {
+        'para': '4061022',   # HelveticaNeue 24pt
+        'desc': 'Regular body text'
+    },
+    'caption': {
+        'para': '4061756',   # HelveticaNeue 13pt
+        'desc': 'Small caption text'
+    },
+    'small': {
+        'para': '4060521',   # HelveticaNeue 12pt
+        'desc': 'Smallest text'
+    },
+    'huge': {
+        'para': '4060471',   # HelveticaNeue-Bold 250pt
+        'desc': 'Massive display text'
+    }
+}
 
 
 def generate_uuid():
@@ -37,13 +72,13 @@ def find_max_id(unpacked_dir: Path) -> int:
     return max_id
 
 
-def find_style_ids(unpacked_dir: Path) -> dict:
+def find_style_ids(unpacked_dir: Path, para_style_override: str = None) -> dict:
     """Find required style IDs from the stylesheet."""
     stylesheet_path = unpacked_dir / "Index/DocumentStylesheet.iwa.yaml"
     stylesheet = yaml.safe_load(stylesheet_path.read_text())
     
     result = {
-        'paragraph_style': None,
+        'paragraph_style': para_style_override,
         'list_style': None,
         'shape_style': None,
         'stylesheet': None
@@ -256,31 +291,50 @@ def update_metadata(unpacked_dir: Path, slide_id: str, new_ids: list, styles: di
                                 if ref not in comp['externalReferences']:
                                     comp['externalReferences'].append(ref)
                             
-                            print(f"  Updated slide component {slide_id}")
                             break
     
     metadata_path.write_text(yaml.dump(metadata, default_flow_style=False, 
                                         allow_unicode=True, sort_keys=False, width=1000000))
 
 
+def list_styles():
+    """Print available style presets."""
+    print("Available style presets:\n")
+    for name, info in STYLE_PRESETS.items():
+        print(f"  {name:12} - {info['desc']} (ID: {info['para']})")
+    print("\nOr use a numeric style ID directly (e.g., --style 4060472)")
+
+
 def add_text_box(unpacked_dir: str, text: str, x: float = 200, y: float = 300,
-                 width: float = 400, height: float = 100) -> None:
+                 width: float = 400, height: float = 100, style: str = 'body') -> None:
     """Add a text box to an unpacked Keynote presentation."""
     unpacked_dir = Path(unpacked_dir)
     
+    # Resolve style
+    para_style = None
+    if style in STYLE_PRESETS:
+        para_style = STYLE_PRESETS[style]['para']
+        style_desc = STYLE_PRESETS[style]['desc']
+    elif style.isdigit():
+        para_style = style
+        style_desc = f"Custom style ID {style}"
+    else:
+        print(f"Unknown style: {style}")
+        list_styles()
+        return
+    
     print(f"Adding text box to {unpacked_dir}")
-    print(f"  Text: '{text}'")
+    print(f"  Text: '{text[:50]}{'...' if len(text) > 50 else ''}'")
+    print(f"  Style: {style} ({style_desc})")
     print(f"  Position: ({x}, {y}), Size: {width}x{height}")
     
     # Find style IDs
-    styles = find_style_ids(unpacked_dir)
-    print(f"  Found styles: para={styles['paragraph_style']}, list={styles['list_style']}")
+    styles = find_style_ids(unpacked_dir, para_style)
     
     # Find slide info
     slide_info = find_slide_info(unpacked_dir)
     if not slide_info:
         raise ValueError("Could not find slide in presentation")
-    print(f"  Found slide: {slide_info['path'].name} (ID: {slide_info['id']})")
     
     # Generate new IDs
     max_id = find_max_id(unpacked_dir)
@@ -289,7 +343,6 @@ def add_text_box(unpacked_dir: str, text: str, x: float = 200, y: float = 300,
     caption_id = str(max_id + 3)
     title_id = str(max_id + 4)
     new_ids = [storage_id, shape_id, caption_id, title_id]
-    print(f"  New IDs: {new_ids}")
     
     # Create archives
     archives = create_text_box_archives(
@@ -307,26 +360,49 @@ def add_text_box(unpacked_dir: str, text: str, x: float = 200, y: float = 300,
     # Save slide
     slide_info['path'].write_text(yaml.dump(slide_info['data'], default_flow_style=False,
                                              allow_unicode=True, sort_keys=False, width=1000000))
-    print(f"  Updated {slide_info['path'].name}")
     
     # Update Metadata.iwa
     update_metadata(unpacked_dir, slide_info['id'], new_ids, styles)
-    print(f"  Updated Metadata.iwa")
     
     print("✓ Text box added successfully!")
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Add a text box to a Keynote presentation')
-    parser.add_argument('unpacked_dir', help='Path to unpacked Keynote directory')
-    parser.add_argument('--text', required=True, help='Text content for the text box')
+    parser = argparse.ArgumentParser(
+        description='Add a text box to a Keynote presentation',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Style presets:
+  title    - Large bold (85pt)
+  heading  - Section heading (36pt bold)
+  body     - Regular text (24pt)
+  caption  - Small text (13pt)
+  small    - Smallest (12pt)
+  huge     - Massive display (250pt)
+
+Or use a numeric style ID from the stylesheet.
+        """
+    )
+    parser.add_argument('unpacked_dir', nargs='?', help='Path to unpacked Keynote directory')
+    parser.add_argument('--text', help='Text content for the text box')
     parser.add_argument('--x', type=float, default=200, help='X position (default: 200)')
     parser.add_argument('--y', type=float, default=300, help='Y position (default: 300)')
     parser.add_argument('--width', type=float, default=400, help='Width (default: 400)')
     parser.add_argument('--height', type=float, default=100, help='Height (default: 100)')
+    parser.add_argument('--style', default='body', help='Style preset or ID (default: body)')
+    parser.add_argument('--list-styles', action='store_true', help='List available style presets')
     
     args = parser.parse_args()
-    add_text_box(args.unpacked_dir, args.text, args.x, args.y, args.width, args.height)
+    
+    if args.list_styles:
+        list_styles()
+        return
+    
+    if not args.unpacked_dir or not args.text:
+        parser.print_help()
+        return
+    
+    add_text_box(args.unpacked_dir, args.text, args.x, args.y, args.width, args.height, args.style)
 
 
 if __name__ == '__main__':
