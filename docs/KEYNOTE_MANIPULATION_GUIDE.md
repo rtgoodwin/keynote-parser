@@ -115,3 +115,15 @@ header:
 - Creating presentations from scratch is impractical (requires full stylesheet)
 - Use template-based approach: start with existing .key, modify it
 - Stylesheet contains 478+ interconnected style archives
+
+## Minimum Requirements (Agent-Validated)
+
+Based on isolation testing:
+
+**REQUIRED for opening:**
+- `externalReferences` in slide component for style dependencies
+
+**OPTIONAL (recommended):**
+- `objectUuidMapEntries` for new object UUIDs
+
+See `docs/MINIMUM_METADATA_REQUIREMENTS.md` for detailed test results.
