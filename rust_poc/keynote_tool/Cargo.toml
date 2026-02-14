@@ -1,0 +1,13 @@
+[package]
+name = "keynote_tool"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+lzfse_rust = "0.2"
+prost = "0.13"
+snap = "1"
+walkdir = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
