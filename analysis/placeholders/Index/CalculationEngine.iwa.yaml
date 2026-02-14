@@ -1,0 +1,319 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061719'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 2
+            - 6
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4061723'
+        - '4061936'
+        - '4061937'
+        - '4061724'
+        type: 4000
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSCE.CalculationEngineArchive
+      dependencyTracker:
+        formulaOwnerDependencies:
+        - identifier: '4061723'
+        - identifier: '4061936'
+        formulaOwnerInfo:
+        - cellDependencies:
+            cellRecord:
+            - column: 0
+              containsAFormula: true
+              edges:
+                packedEdgeWithoutOwner:
+                - 16777216
+              row: 1
+          cellErrors: {}
+          formulaOwnerId:
+            uuidW0: 666
+            uuidW1: 0
+            uuidW2: 0
+            uuidW3: 0
+          rangeDependencies: {}
+          spanningColumnDependencies:
+            bodyRangeForDeletedTable:
+              bottomRightColumn: 32767
+              bottomRightRow: 2147483647
+              topLeftColumn: 32767
+              topLeftRow: 2147483647
+            totalRangeForDeletedTable:
+              bottomRightColumn: 32767
+              bottomRightRow: 2147483647
+              topLeftColumn: 32767
+              topLeftRow: 2147483647
+          spanningRowDependencies:
+            bodyRangeForDeletedTable:
+              bottomRightColumn: 32767
+              bottomRightRow: 2147483647
+              topLeftColumn: 32767
+              topLeftRow: 2147483647
+            totalRangeForDeletedTable:
+              bottomRightColumn: 32767
+              bottomRightRow: 2147483647
+              topLeftColumn: 32767
+              topLeftRow: 2147483647
+          volatileDependencies: {}
+          wholeOwnerDependencies: {}
+        - cellDependencies: {}
+          cellErrors: {}
+          formulaOwnerId:
+            uuidW0: 907648240
+            uuidW1: 793077513
+            uuidW2: 2609953200
+            uuidW3: 1233348381
+          rangeDependencies: {}
+          spanningColumnDependencies:
+            bodyRangeForDeletedTable:
+              bottomRightColumn: 32767
+              bottomRightRow: 2147483647
+              topLeftColumn: 32767
+              topLeftRow: 2147483647
+            totalRangeForDeletedTable:
+              bottomRightColumn: 32767
+              bottomRightRow: 2147483647
+              topLeftColumn: 32767
+              topLeftRow: 2147483647
+          spanningRowDependencies:
+            bodyRangeForDeletedTable:
+              bottomRightColumn: 32767
+              bottomRightRow: 2147483647
+              topLeftColumn: 32767
+              topLeftRow: 2147483647
+            totalRangeForDeletedTable:
+              bottomRightColumn: 32767
+              bottomRightRow: 2147483647
+              topLeftColumn: 32767
+              topLeftRow: 2147483647
+          volatileDependencies: {}
+          wholeOwnerDependencies: {}
+        numberOfFormulas: '1'
+        ownerIdMap:
+          mapEntry:
+          - internalOwnerId: 0
+            ownerId:
+              uuidW0: 666
+              uuidW1: 0
+              uuidW2: 0
+              uuidW3: 0
+          - internalOwnerId: 1
+            ownerId:
+              uuidW0: 907648240
+              uuidW1: 793077513
+              uuidW2: 2609953200
+              uuidW3: 1233348381
+      documentRandomSeed: '14118242817447015815'
+      documentTimestamp: 792774471.270584
+      documentTimezone: America/Chicago
+      excelImportDateMode: DATE_MODE_1904_LEGACY
+      groupNodeMap: {}
+      headerNameManager:
+        identifier: '4061724'
+      namedReferenceManager:
+        identifier: '4061937'
+      uuidReferenceMap: {}
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061723'
+      messageInfos:
+      - objectReferences:
+        - '4061750'
+        type: 4008
+        version:
+        - 3
+        - 2
+        - 10
+    objects:
+    - _pbtype: TSCE.FormulaOwnerDependenciesArchive
+      baseOwnerUid:
+        lower: '466'
+        upper: '0'
+      cellDependencies:
+        cellRecord:
+        - column: 0
+          expandedEdges:
+            edgeWithoutOwnerColumns:
+            - 0
+            edgeWithoutOwnerRows:
+            - 0
+          row: 1
+      cellErrors: {}
+      formulaOwnerUid:
+        lower: '666'
+        upper: '0'
+      internalFormulaOwnerId: 0
+      ownerKind: 200
+      rangeDependencies: {}
+      spanningColumnDependencies:
+        bodyRangeForTable:
+          bottomRightColumn: 32767
+          bottomRightRow: 2147483647
+          topLeftColumn: 32767
+          topLeftRow: 2147483647
+        totalRangeForTable:
+          bottomRightColumn: 32767
+          bottomRightRow: 2147483647
+          topLeftColumn: 32767
+          topLeftRow: 2147483647
+      spanningRowDependencies:
+        bodyRangeForTable:
+          bottomRightColumn: 32767
+          bottomRightRow: 2147483647
+          topLeftColumn: 32767
+          topLeftRow: 2147483647
+        totalRangeForTable:
+          bottomRightColumn: 32767
+          bottomRightRow: 2147483647
+          topLeftColumn: 32767
+          topLeftRow: 2147483647
+      spillRangeSizes: {}
+      tiledCellDependencies:
+        cellRecordTiles:
+        - identifier: '4061750'
+      tiledRangeDependencies: {}
+      uuidReferences: {}
+      volatileDependencies:
+        volatileGeometryCellRefs: {}
+        volatileLocaleCells: {}
+        volatileRandomCells: {}
+        volatileRemoteDataCells: {}
+        volatileSheetTableNameCells: {}
+        volatileTimeCells: {}
+      wholeOwnerDependencies:
+        dependentCells: {}
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061750'
+      messageInfos:
+      - type: 4009
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSCE.CellRecordTileArchive
+      cellRecords:
+      - column: 0
+        expandedEdges:
+          edgeWithoutOwnerColumns:
+          - 0
+          edgeWithoutOwnerRows:
+          - 0
+        row: 1
+      internalOwnerId: 0
+      tileColumnBegin: 0
+      tileRowBegin: 0
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061936'
+      messageInfos:
+      - type: 4008
+        version:
+        - 3
+        - 2
+        - 10
+    objects:
+    - _pbtype: TSCE.FormulaOwnerDependenciesArchive
+      cellDependencies: {}
+      cellErrors: {}
+      formulaOwnerUid:
+        lower: '3406241982435663088'
+        upper: '5297190963579500976'
+      internalFormulaOwnerId: 1
+      ownerKind: 7
+      rangeDependencies: {}
+      spanningColumnDependencies:
+        bodyRangeForTable:
+          bottomRightColumn: 32767
+          bottomRightRow: 2147483647
+          topLeftColumn: 32767
+          topLeftRow: 2147483647
+        totalRangeForTable:
+          bottomRightColumn: 32767
+          bottomRightRow: 2147483647
+          topLeftColumn: 32767
+          topLeftRow: 2147483647
+      spanningRowDependencies:
+        bodyRangeForTable:
+          bottomRightColumn: 32767
+          bottomRightRow: 2147483647
+          topLeftColumn: 32767
+          topLeftRow: 2147483647
+        totalRangeForTable:
+          bottomRightColumn: 32767
+          bottomRightRow: 2147483647
+          topLeftColumn: 32767
+          topLeftRow: 2147483647
+      spillRangeSizes: {}
+      tiledCellDependencies: {}
+      tiledRangeDependencies: {}
+      uuidReferences: {}
+      volatileDependencies:
+        volatileGeometryCellRefs: {}
+        volatileLocaleCells: {}
+        volatileRandomCells: {}
+        volatileRemoteDataCells: {}
+        volatileSheetTableNameCells: {}
+        volatileTimeCells: {}
+      wholeOwnerDependencies:
+        dependentCells: {}
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061937'
+      messageInfos:
+      - objectReferences:
+        - '4061944'
+        type: 4003
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSCE.NamedReferenceManagerArchive
+      referenceTracker:
+        identifier: '4061944'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061944'
+      messageInfos:
+      - type: 4004
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSCE.TrackedReferenceStoreArchive
+      uuid:
+        uuidW0: 3157839429
+        uuidW1: 3041374536
+        uuidW2: 1808079262
+        uuidW3: 1922994701
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061724'
+      messageInfos:
+      - type: 6366
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.HeaderNameMgrArchive
+      nrmOwnerUid:
+        lower: '0'
+        upper: '0'
+      ownerUid:
+        lower: '666'
+        upper: '0'

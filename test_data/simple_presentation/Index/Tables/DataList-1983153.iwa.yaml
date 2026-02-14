@@ -1,0 +1,24 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983153'
+      messageInfos:
+      - type: 6005
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.TableDataList
+      entries:
+      - formula:
+          ASTNodeArray:
+            ASTNode:
+            - ASTFunctionNodeIndex: 97
+              ASTFunctionNodeNumArgs: 0
+              ASTNodeType: FUNCTION_NODE
+        key: 1
+        refcount: 1
+      listType: FORMULA
+      nextListID: 2

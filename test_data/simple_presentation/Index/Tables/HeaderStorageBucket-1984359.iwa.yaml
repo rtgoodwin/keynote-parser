@@ -1,0 +1,19 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1984359'
+      messageInfos:
+      - type: 6006
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.HeaderStorageBucket
+      bucketHashFunction: 1
+      headers:
+      - hidingState: 0
+        index: 0
+        numberOfCells: 1
+        size: 384.0

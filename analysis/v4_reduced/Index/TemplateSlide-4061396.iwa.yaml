@@ -1,0 +1,1400 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061396'
+      messageInfos:
+      - fieldInfos:
+        - objectReferences:
+          - '4061405'
+          - '4061400'
+          path:
+            path:
+            - 45
+          type: Message
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '4061398'
+        - '4061416'
+        - '4061425'
+        - '4061434'
+        - '4061400'
+        - '4061405'
+        - '4061411'
+        - '4061409'
+        - '4061397'
+        - '4061746'
+        - '4060472'
+        - '4060460'
+        type: 5
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideArchive
+      bodyListStyles:
+      - identifier: '4060460'
+      - identifier: '4060460'
+      - identifier: '4060460'
+      - identifier: '4060460'
+      - identifier: '4060460'
+      bodyParagraphStyles:
+      - identifier: '4060472'
+      - identifier: '4060472'
+      - identifier: '4060472'
+      - identifier: '4060472'
+      - identifier: '4060472'
+      bodyPlaceholder:
+        identifier: '4061405'
+      classicStylesheetRecord:
+        identifier: '4061746'
+      drawablesZOrder:
+      - identifier: '4061416'
+      - identifier: '4061425'
+      - identifier: '4061434'
+      inDocument: true
+      instructionalTextMap:
+        instructionalTextForInfos:
+        - info:
+            identifier: '4061405'
+          instructionalText: Slide bullet text
+        - info:
+            identifier: '4061400'
+          instructionalText: Slide Title
+      name: Photo - 3 Up
+      objectPlaceholder:
+        identifier: '4061411'
+      ownedDrawables:
+      - identifier: '4061416'
+      - identifier: '4061425'
+      - identifier: '4061434'
+      sageTagToInfoMap:
+      - info:
+          identifier: '4061434'
+        tag: Media-1
+      - info:
+          identifier: '4061425'
+        tag: Media
+      - info:
+          identifier: '4061416'
+        tag: Media-2
+      slideNumberPlaceholder:
+        identifier: '4061409'
+      slideObjectsLayerWithTemplate: false
+      style:
+        identifier: '4061398'
+      titlePlaceholder:
+        identifier: '4061400'
+      transition:
+        attributes:
+          animationAttributes:
+            animationType: Transition
+            delay: 0.0
+            duration: 1.0
+            effect: none
+            isAutomatic: false
+            randomNumberSeed: 1427117236
+            writingDirectionIsRtl: false
+      userDefinedGuideStorage:
+        identifier: '4061397'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061416'
+      messageInfos:
+      - dataReferences:
+        - '6802'
+        - '6803'
+        fieldInfos:
+        - path:
+            path:
+            - 1
+            - 12
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 13
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '4061420'
+        - '4061422'
+        - '4060508'
+        - '4061417'
+        type: 3005
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSD.ImageArchive
+      data:
+        identifier: '6802'
+      flags: 3
+      interpretsUntaggedImageDataAsGeneric: false
+      mask:
+        identifier: '4061417'
+      naturalSize:
+        height: 639.0
+        width: 960.0
+      originalSize:
+        height: 426.0
+        width: 580.0
+      style:
+        identifier: '4060508'
+      super:
+        accessibilityDescription: Close-up of wild plants growing between rocks
+        aspectRatioLocked: true
+        caption:
+          identifier: '4061420'
+        captionHidden: false
+        exteriorTextWrap:
+          alphaThreshold: 0.5
+          direction: 2
+          fitType: 1
+          isHtmlWrap: false
+          margin: 12.0
+          type: 4
+        geometry:
+          angle: 0.0
+          flags: 3
+          position:
+            x: 1215.0
+            y: 557.90625
+          size:
+            height: 426.0
+            width: 640.0
+        locked: false
+        parent:
+          identifier: '4061396'
+        title:
+          identifier: '4061422'
+        titleHidden: false
+      thumbnailData:
+        identifier: '6803'
+      tracedPath:
+        elements:
+        - points:
+          - x: 0.0
+            y: 0.0
+          type: moveTo
+        - points:
+          - x: 960.0
+            y: 0.0
+          type: lineTo
+        - points:
+          - x: 960.0
+            y: 639.0
+          type: lineTo
+        - points:
+          - x: 0.0
+            y: 639.0
+          type: lineTo
+        - type: closeSubpath
+        - points:
+          - x: 0.0
+            y: 0.0
+          type: moveTo
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061420'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061422'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061417'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 1
+            - 12
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 13
+          unknownFieldRule: IgnoreAndPreserve
+        type: 3006
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSD.MaskArchive
+      pathsource:
+        bezierPathSource:
+          naturalSize:
+            height: 426.0
+            width: 580.0
+          path:
+            elements:
+            - points:
+              - x: 0.0
+                y: 0.0
+              type: moveTo
+            - points:
+              - x: 1145.0
+                y: 0.0
+              type: lineTo
+            - points:
+              - x: 1145.0
+                y: 762.0
+              type: lineTo
+            - points:
+              - x: 0.0
+                y: 762.0
+              type: lineTo
+            - type: closeSubpath
+            - points:
+              - x: 0.0
+                y: 0.0
+              type: moveTo
+        horizontalFlip: false
+        verticalFlip: false
+      super:
+        aspectRatioLocked: false
+        captionHidden: false
+        exteriorTextWrap:
+          alphaThreshold: 0.5
+          direction: 2
+          fitType: 1
+          isHtmlWrap: false
+          margin: 12.0
+          type: 4
+        geometry:
+          angle: 0.0
+          flags: 3
+          position:
+            x: 30.0
+            y: 1.1368684e-13
+          size:
+            height: 426.0
+            width: 580.0
+        locked: false
+        parent:
+          identifier: '4061416'
+        titleHidden: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061425'
+      messageInfos:
+      - dataReferences:
+        - '6783'
+        - '6784'
+        fieldInfos:
+        - path:
+            path:
+            - 1
+            - 12
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 13
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '4061431'
+        - '4061426'
+        - '4060508'
+        - '4061428'
+        type: 3005
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSD.ImageArchive
+      data:
+        identifier: '6783'
+      flags: 3
+      interpretsUntaggedImageDataAsGeneric: false
+      mask:
+        identifier: '4061428'
+      naturalSize:
+        height: 1332.0
+        width: 2681.0
+      originalSize:
+        height: 888.0
+        width: 1787.3333
+      style:
+        identifier: '4060508'
+      super:
+        accessibilityDescription: Large rock formation under dark clouds with a dirt
+          road in the foreground
+        aspectRatioLocked: true
+        caption:
+          identifier: '4061431'
+        captionHidden: false
+        exteriorTextWrap:
+          alphaThreshold: 0.5
+          direction: 2
+          fitType: 1
+          isHtmlWrap: false
+          margin: 12.0
+          type: 4
+        geometry:
+          angle: 0.0
+          flags: 3
+          position:
+            x: -231.0
+            y: 100.0
+          size:
+            height: 888.0
+            width: 1787.3333
+        locked: false
+        parent:
+          identifier: '4061396'
+        title:
+          identifier: '4061426'
+        titleHidden: false
+      thumbnailData:
+        identifier: '6784'
+      tracedPath:
+        elements:
+        - points:
+          - x: 0.0
+            y: 0.0
+          type: moveTo
+        - points:
+          - x: 2681.0
+            y: 0.0
+          type: lineTo
+        - points:
+          - x: 2681.0
+            y: 1332.0
+          type: lineTo
+        - points:
+          - x: 0.0
+            y: 1332.0
+          type: lineTo
+        - type: closeSubpath
+        - points:
+          - x: 0.0
+            y: 0.0
+          type: moveTo
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061431'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061426'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061428'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 1
+            - 12
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 13
+          unknownFieldRule: IgnoreAndPreserve
+        type: 3006
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSD.MaskArchive
+      pathsource:
+        bezierPathSource:
+          naturalSize:
+            height: 884.05524
+            width: 1115.5739
+          path:
+            elements:
+            - points:
+              - x: 0.0
+                y: 0.0
+              type: moveTo
+            - points:
+              - x: 1177.0
+                y: 0.0
+              type: lineTo
+            - points:
+              - x: 1177.0
+                y: 783.0
+              type: lineTo
+            - points:
+              - x: 0.0
+                y: 783.0
+              type: lineTo
+            - type: closeSubpath
+            - points:
+              - x: 0.0
+                y: 0.0
+              type: moveTo
+        horizontalFlip: false
+        verticalFlip: false
+      super:
+        aspectRatioLocked: false
+        captionHidden: false
+        exteriorTextWrap:
+          alphaThreshold: 0.5
+          direction: 2
+          fitType: 1
+          isHtmlWrap: false
+          margin: 12.0
+          type: 4
+        geometry:
+          angle: 0.0
+          flags: 3
+          position:
+            x: 326.42612
+            y: 6.7212627e-06
+          size:
+            height: 884.05524
+            width: 1115.5739
+        locked: false
+        parent:
+          identifier: '4061425'
+        titleHidden: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061434'
+      messageInfos:
+      - dataReferences:
+        - '6794'
+        - '6795'
+        fieldInfos:
+        - path:
+            path:
+            - 1
+            - 12
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 13
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '4061435'
+        - '4061439'
+        - '4060508'
+        - '4061437'
+        type: 3005
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSD.ImageArchive
+      data:
+        identifier: '6794'
+      flags: 3
+      interpretsUntaggedImageDataAsGeneric: false
+      mask:
+        identifier: '4061437'
+      naturalSize:
+        height: 639.0
+        width: 960.0
+      originalSize:
+        height: 426.0
+        width: 640.0
+      style:
+        identifier: '4060508'
+      super:
+        accessibilityDescription: Close-up of a wild plant growing between lava rocks
+        aspectRatioLocked: true
+        caption:
+          identifier: '4061435'
+        captionHidden: false
+        exteriorTextWrap:
+          alphaThreshold: 0.5
+          direction: 2
+          fitType: 1
+          isHtmlWrap: false
+          margin: 12.0
+          type: 4
+        geometry:
+          angle: 0.0
+          flags: 3
+          position:
+            x: 1215.0
+            y: 100.0
+          size:
+            height: 426.0
+            width: 640.0
+        locked: false
+        parent:
+          identifier: '4061396'
+        title:
+          identifier: '4061439'
+        titleHidden: false
+      thumbnailData:
+        identifier: '6795'
+      tracedPath:
+        elements:
+        - points:
+          - x: 0.0
+            y: 0.0
+          type: moveTo
+        - points:
+          - x: 960.0
+            y: 0.0
+          type: lineTo
+        - points:
+          - x: 960.0
+            y: 639.0
+          type: lineTo
+        - points:
+          - x: 0.0
+            y: 639.0
+          type: lineTo
+        - type: closeSubpath
+        - points:
+          - x: 0.0
+            y: 0.0
+          type: moveTo
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061435'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061439'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061437'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 1
+            - 12
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 13
+          unknownFieldRule: IgnoreAndPreserve
+        type: 3006
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSD.MaskArchive
+      pathsource:
+        bezierPathSource:
+          naturalSize:
+            height: 426.0
+            width: 580.0
+          path:
+            elements:
+            - points:
+              - x: 0.0
+                y: 0.0
+              type: moveTo
+            - points:
+              - x: 1199.0
+                y: 0.0
+              type: lineTo
+            - points:
+              - x: 1199.0
+                y: 798.0
+              type: lineTo
+            - points:
+              - x: 0.0
+                y: 798.0
+              type: lineTo
+            - type: closeSubpath
+            - points:
+              - x: 0.0
+                y: 0.0
+              type: moveTo
+        horizontalFlip: false
+        verticalFlip: false
+      super:
+        aspectRatioLocked: false
+        captionHidden: false
+        exteriorTextWrap:
+          alphaThreshold: 0.5
+          direction: 2
+          fitType: 1
+          isHtmlWrap: false
+          margin: 12.0
+          type: 4
+        geometry:
+          angle: 0.0
+          flags: 3
+          position:
+            x: 30.0
+            y: 0.0
+          size:
+            height: 426.0
+            width: 580.0
+        locked: false
+        parent:
+          identifier: '4061434'
+        titleHidden: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061400'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 1
+            - 6
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 1
+            - 1
+            - 12
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 1
+            - 1
+            - 13
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '4061401'
+        - '4061402'
+        - '4061058'
+        - '4061399'
+        type: 7
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.PlaceholderArchive
+      kind: kKindTitlePlaceholder
+      super:
+        deprecatedStorage:
+          identifier: '4061399'
+        isTextBox: true
+        ownedStorage:
+          identifier: '4061399'
+        super:
+          pathsource:
+            bezierPathSource:
+              naturalSize:
+                height: 112.84746
+                width: 1730.0
+              path:
+                elements:
+                - points:
+                  - x: 4.2616145e-14
+                    y: 2.8568927e-14
+                  type: moveTo
+                - points:
+                  - x: 1730.0
+                    y: 2.8568927e-14
+                  type: lineTo
+                - points:
+                  - x: 1730.0
+                    y: 112.84746
+                  type: lineTo
+                - points:
+                  - x: 4.2616145e-14
+                    y: 112.84746
+                  type: lineTo
+                - type: closeSubpath
+                - points:
+                  - x: 4.2616145e-14
+                    y: 2.8568927e-14
+                  type: moveTo
+            horizontalFlip: false
+            verticalFlip: false
+          strokePatternOffsetDistance: 0.0
+          style:
+            identifier: '4061058'
+          super:
+            aspectRatioLocked: false
+            caption:
+              identifier: '4061401'
+            captionHidden: false
+            exteriorTextWrap:
+              alphaThreshold: 0.5
+              direction: 2
+              fitType: 1
+              isHtmlWrap: false
+              margin: 12.0
+              type: 4
+            geometry:
+              angle: 0.0
+              flags: 3
+              position:
+                x: 95.0
+                y: 75.0
+              size:
+                height: 112.84746
+                width: 1730.0
+            locked: false
+            parent:
+              identifier: '4061396'
+            title:
+              identifier: '4061402'
+            titleHidden: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061401'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061402'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061399'
+      messageInfos:
+      - objectReferences:
+        - '4060465'
+        - '4060459'
+        type: 2001
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSWP.StorageArchive
+      inDocument: true
+      styleSheet:
+        identifier: '4061725'
+      tableDropCapStyle:
+        entries:
+        - characterIndex: 0
+      tableListStyle:
+        entries:
+        - characterIndex: 0
+          object:
+            identifier: '4060459'
+      tableParaBidi:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaData:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaStarts:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaStyle:
+        entries:
+        - characterIndex: 0
+          object:
+            identifier: '4060465'
+      text:
+      - Slide Title
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061405'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 1
+            - 6
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 1
+            - 1
+            - 12
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 1
+            - 1
+            - 13
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '4061406'
+        - '4061407'
+        - '4061403'
+        - '4061404'
+        type: 7
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.PlaceholderArchive
+      kind: kKindBodyPlaceholder
+      super:
+        deprecatedStorage:
+          identifier: '4061404'
+        isTextBox: true
+        ownedStorage:
+          identifier: '4061404'
+        super:
+          pathsource:
+            bezierPathSource:
+              naturalSize:
+                height: 650.0
+                width: 1730.0
+              path:
+                elements:
+                - points:
+                  - x: -1.4210855e-14
+                    y: -6.556716e-14
+                  type: moveTo
+                - points:
+                  - x: 1730.0
+                    y: -6.556716e-14
+                  type: lineTo
+                - points:
+                  - x: 1730.0
+                    y: 650.0
+                  type: lineTo
+                - points:
+                  - x: -1.4210855e-14
+                    y: 650.0
+                  type: lineTo
+                - type: closeSubpath
+                - points:
+                  - x: -1.4210855e-14
+                    y: -6.556716e-14
+                  type: moveTo
+            horizontalFlip: false
+            verticalFlip: false
+          strokePatternOffsetDistance: 0.0
+          style:
+            identifier: '4061403'
+          super:
+            aspectRatioLocked: false
+            caption:
+              identifier: '4061406'
+            captionHidden: false
+            exteriorTextWrap:
+              alphaThreshold: 0.5
+              direction: 2
+              fitType: 1
+              isHtmlWrap: false
+              margin: 12.0
+              type: 4
+            geometry:
+              angle: 0.0
+              flags: 3
+              position:
+                x: 95.0
+                y: 335.0
+              size:
+                height: 650.0
+                width: 1730.0
+            locked: false
+            parent:
+              identifier: '4061396'
+            title:
+              identifier: '4061407'
+            titleHidden: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061406'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061407'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061404'
+      messageInfos:
+      - objectReferences:
+        - '4060472'
+        - '4060460'
+        type: 2001
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSWP.StorageArchive
+      inDocument: true
+      styleSheet:
+        identifier: '4061725'
+      tableDropCapStyle:
+        entries:
+        - characterIndex: 0
+      tableListStyle:
+        entries:
+        - characterIndex: 0
+          object:
+            identifier: '4060460'
+      tableParaBidi:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaData:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+        - characterIndex: 15
+          first: 1
+          second: 0
+        - characterIndex: 30
+          first: 2
+          second: 0
+        - characterIndex: 47
+          first: 3
+          second: 0
+        - characterIndex: 63
+          first: 4
+          second: 0
+      tableParaStarts:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaStyle:
+        entries:
+        - characterIndex: 0
+          object:
+            identifier: '4060472'
+        - characterIndex: 15
+        - characterIndex: 30
+        - characterIndex: 47
+        - characterIndex: 63
+      text:
+      - 'Body Level One
+
+        Body Level Two
+
+        Body Level Three
+
+        Body Level Four
+
+        Body Level Five'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061411'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 1
+            - 6
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 1
+            - 1
+            - 12
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 1
+            - 1
+            - 13
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '4061412'
+        - '4061413'
+        - '4061066'
+        - '4061410'
+        type: 7
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.PlaceholderArchive
+      kind: kKindObjectPlaceholder
+      super:
+        deprecatedStorage:
+          identifier: '4061410'
+        isTextBox: true
+        ownedStorage:
+          identifier: '4061410'
+        super:
+          pathsource:
+            bezierPathSource:
+              naturalSize:
+                height: 650.0796
+                width: 1730.0
+              path:
+                elements:
+                - points:
+                  - x: -4.555288e-13
+                    y: -5.684342e-14
+                  type: moveTo
+                - points:
+                  - x: 1730.0
+                    y: -5.684342e-14
+                  type: lineTo
+                - points:
+                  - x: 1730.0
+                    y: 650.0796
+                  type: lineTo
+                - points:
+                  - x: -4.555288e-13
+                    y: 650.0796
+                  type: lineTo
+                - type: closeSubpath
+                - points:
+                  - x: -4.555288e-13
+                    y: -5.684342e-14
+                  type: moveTo
+            horizontalFlip: false
+            verticalFlip: false
+          strokePatternOffsetDistance: 0.0
+          style:
+            identifier: '4061066'
+          super:
+            aspectRatioLocked: false
+            caption:
+              identifier: '4061412'
+            captionHidden: false
+            exteriorTextWrap:
+              alphaThreshold: 0.5
+              direction: 2
+              fitType: 1
+              isHtmlWrap: false
+              margin: 12.0
+              type: 4
+            geometry:
+              angle: 0.0
+              flags: 3
+              position:
+                x: 95.0
+                y: 334.60718
+              size:
+                height: 650.0796
+                width: 1730.0
+            locked: false
+            parent:
+              identifier: '4061396'
+            title:
+              identifier: '4061413'
+            titleHidden: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061412'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061413'
+      messageInfos:
+      - type: 3097
+        version:
+        - 10
+        - 1
+        - 0
+    objects:
+    - _pbtype: TSD.StandinCaptionArchive
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061410'
+      messageInfos:
+      - objectReferences:
+        - '4061068'
+        - '4061067'
+        type: 2001
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSWP.StorageArchive
+      inDocument: true
+      styleSheet:
+        identifier: '4061725'
+      tableDropCapStyle:
+        entries:
+        - characterIndex: 0
+      tableListStyle:
+        entries:
+        - characterIndex: 0
+          object:
+            identifier: '4061067'
+      tableParaBidi:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaData:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaStarts:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaStyle:
+        entries:
+        - characterIndex: 0
+          object:
+            identifier: '4061068'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061409'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 1
+            - 6
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 1
+            - 1
+            - 12
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 1
+            - 1
+            - 1
+            - 13
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '4061063'
+        - '4061408'
+        type: 7
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.PlaceholderArchive
+      kind: kKindSlideNumberPlaceholder
+      super:
+        deprecatedStorage:
+          identifier: '4061408'
+        isTextBox: true
+        ownedStorage:
+          identifier: '4061408'
+        super:
+          pathsource:
+            bezierPathSource:
+              naturalSize:
+                height: 29.496002
+                width: 29.016
+              path:
+                elements:
+                - points:
+                  - x: 0.0
+                    y: 0.0
+                  type: moveTo
+                - points:
+                  - x: 35.68799
+                    y: 0.0
+                  type: lineTo
+                - points:
+                  - x: 35.68799
+                    y: 36.0
+                  type: lineTo
+                - points:
+                  - x: 0.0
+                    y: 36.0
+                  type: lineTo
+                - type: closeSubpath
+                - points:
+                  - x: 0.0
+                    y: 0.0
+                  type: moveTo
+            horizontalFlip: false
+            verticalFlip: false
+          strokePatternOffsetDistance: 0.0
+          style:
+            identifier: '4061063'
+          super:
+            aspectRatioLocked: false
+            captionHidden: false
+            exteriorTextWrap:
+              alphaThreshold: 0.5
+              direction: 2
+              fitType: 1
+              isHtmlWrap: false
+              margin: 12.0
+              type: 4
+            geometry:
+              angle: 0.0
+              flags: 0
+              position:
+                x: 959.508
+                y: 1059.496
+              size:
+                height: 0.0
+                width: 0.0
+            locked: false
+            parent:
+              identifier: '4061396'
+            titleHidden: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061408'
+      messageInfos:
+      - objectReferences:
+        - '4060480'
+        - '4060459'
+        type: 2001
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSWP.StorageArchive
+      inDocument: true
+      styleSheet:
+        identifier: '4061725'
+      tableDropCapStyle:
+        entries:
+        - characterIndex: 0
+      tableListStyle:
+        entries:
+        - characterIndex: 0
+          object:
+            identifier: '4060459'
+      tableParaBidi:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaData:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaStarts:
+        entries:
+        - characterIndex: 0
+          first: 0
+          second: 0
+      tableParaStyle:
+        entries:
+        - characterIndex: 0
+          object:
+            identifier: '4060480'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061397'
+      messageInfos:
+      - type: 3047
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSD.GuideStorageArchive
+      userDefinedGuides:
+      - position: 312.33594
+        type: Horizontal
+      - position: 541.66016
+        type: Horizontal
+      - position: 769.77344
+        type: Horizontal
+      - position: 1534.5625
+        type: Vertical
+      - position: 651.6719
+        type: Vertical
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061746'
+      messageInfos:
+      - type: 19
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.ClassicStylesheetRecordArchive

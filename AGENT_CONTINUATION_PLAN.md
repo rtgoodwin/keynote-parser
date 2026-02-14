@@ -158,3 +158,117 @@ bd show <issue-id>
 - Style inheritance: 171 parent-child relationships
 - All *StyleArchive types have `super.stylesheet` reference to main stylesheet
 - Only exceptions: TableStyleNetworkArchive, TableStylePresetArchive, ChartStylePreset
+
+## 2026-02-13 Session Delta
+
+- Baseline `test_data/simple_unpacked` roundtrip still opens without `TSPersistence Code=7`.
+- Minimal variants continue to fail with stable runtime signature:
+  - `Object [...] was not unarchived`
+  - `MissingObject (NSCocoaErrorDomain code=259)`
+  - `Import document error ... TSPersistence Code=7`
+- Stable first-failure object set:
+  - `1983781`, `1983780`, `1996665`, `1984186`, `1983799`, `1983737`, `1984084`, `1984323`, `2028377`, `2031795`
+- Restoring full `DocumentStylesheet.iwa.yaml` alone does not clear failure.
+- Adding back `Index/Tables/*` and `Index/TemplateSlide*` also does not clear failure.
+- Restoring full source `KN.ThemeArchive` without all referenced support objects introduces additional missing-object failures (template, chart, live video, table network).
+
+### Practical takeaway
+- Current boundary is not just style-count pruning.
+- Treat `Document.iwa` / `KN.ThemeArchive` pruning as a first-class dependency problem.
+- Keep theme semantics close to source and reduce in smaller deltas after a known-good reduced-slide baseline.
+
+### Small Known-Good Baseline
+- Unpacked `tests/data/simple-oneslide.key` to `/private/tmp/simple_oneslide_unpacked_1771075933`.
+- Validator result: `dangling archive refs = 0` (data refs expected).
+- `KN.ThemeArchive` in this baseline has `70` header `objectReferences`.
+- This supports the “theme is effectively atomic” working model for runtime validity.
+
+### Native Minimal Captures (2026-02-14)
+User-provided files:
+- `SINGLE_SLIDE_BLANK.key`
+- `SINGLE_SLIDE_PLACEHOLDERS.key`
+- `TITLE_ONLY_SINGLE_SLIDE.key`
+
+Unpacked metrics:
+- `SINGLE_SLIDE_BLANK`:
+  - `total_archives=926`
+  - `stylesheet_archives=478`
+  - `theme_header_object_refs=107`
+  - `slide_files=1`, `template_slide_files=17`
+  - Slide payload has `ownedDrawables=0` (cleanest)
+- `SINGLE_SLIDE_PLACEHOLDERS`:
+  - `total_archives=930`
+  - same theme/stylesheet/template scale as blank
+  - Slide payload has `ownedDrawables=3`
+- `TITLE_ONLY_SINGLE_SLIDE`:
+  - `total_archives=930`
+  - same theme/stylesheet/template scale as placeholders
+  - Slide payload has `ownedDrawables=3`
+  - contains explicit text payload `"Title"`
+
+Validation:
+- All three unpacked trees report `dangling archive refs = 0` with current validator.
+
+Roundtrip behavior:
+- Repacked roundtrip files did not show the prior `MissingObject`/`Code=7` signature during spot log checks.
+
+Practical next baseline:
+- Use `SINGLE_SLIDE_BLANK.key` as the new pruning baseline (least slide-local complexity while preserving valid theme graph).
+
+### Native Baseline Prune Stream (from `SINGLE_SLIDE_BLANK`)
+
+All variants below retained:
+- full theme/style graph
+- `dangling archive refs = 0`
+- no observed `MissingObject` / `Code=7` import signature in spot log checks
+
+Variants:
+- `v1` `/private/tmp/SINGLE_SLIDE_BLANK_v1_docref_prune`
+  - Removed `KN.DocumentArchive.super.calculationEngine` and `viewState` refs from `Index/Document.iwa.yaml`
+- `v2` `/private/tmp/SINGLE_SLIDE_BLANK_v2_drop_calc_view_files`
+  - From `v1`, removed files:
+    - `Index/CalculationEngine.iwa.yaml`
+    - `Index/ViewState.iwa.yaml`
+  - Archive count dropped to `912`
+- `v3` `/private/tmp/SINGLE_SLIDE_BLANK_v3_drop_annotation`
+  - From `v2`, removed `annotationAuthorStorage` ref from `Index/Document.iwa.yaml`
+  - Removed file:
+    - `Index/AnnotationAuthorStorage.iwa.yaml`
+  - Archive count dropped to `911`
+- `v4` `/private/tmp/SINGLE_SLIDE_BLANK_v4_drop_doc_aux`
+  - From `v3`, removed `customFormatList` + `functionBrowserState` refs from `KN.DocumentArchive`
+  - Removed corresponding archives (`4061720`, `4061721`) from `Index/Document.iwa.yaml`
+  - Archive count dropped to `909`
+
+Current best working reduced baseline:
+- `/private/tmp/SINGLE_SLIDE_BLANK_v4_drop_doc_aux.key`
+
+### 2026-02-14 Template Prune Boundary Update
+
+Strict runtime pass rule now used:
+1. Keynote process remains running
+2. AppleScript doc list contains target file
+3. No new Keynote crash report (`~/Library/Logs/DiagnosticReports/Keynote-*.ips`)
+
+Key findings:
+- `v7` no-templates: crash/fail
+- `v8` removed slide `templateSlide`: fail
+- Therefore both are required:
+  - at least one theme template
+  - explicit `Slide.templateSlide` linkage
+
+Template subtree pruning from `v6`:
+- `v9_template_stripped`: PASS after removing 18 template-local archives
+- `v10_drop_body_styles`: FAIL with crash
+  - `NSInvalidArgumentException`: attempt to insert nil object in NSArray
+  - body styles cannot be fully removed
+- `v11_drop_guide`: PASS
+- `v12_drop_classic`: PASS
+- `v13_drop_guide_classic`: PASS
+- `v15_body_arrays_single`: PASS (trimmed body style arrays to 1 each)
+- `v22_body_single_drop_layer`: PASS
+
+Current best known working artifact:
+- `/private/tmp/SINGLE_SLIDE_BLANK_v22_body_single_drop_layer.key`
+- `/private/tmp/SINGLE_SLIDE_BLANK_v22_body_single_drop_layer` (unpacked)
+- Archive count reduced to `533` from native blank `926`

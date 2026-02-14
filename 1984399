@@ -1,0 +1,429 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4212'
+      messageInfos:
+      - fieldInfos:
+        - objectReferences: []
+          path:
+            path:
+            - 14
+          type: Message
+          unknownFieldRule: IgnoreAndPreserve
+        - objectReferences: []
+          path:
+            path:
+            - 7
+          type: Message
+          unknownFieldRule: IgnoreAndPreserve
+        - objectReferences: []
+          path:
+            path:
+            - 8
+          type: Message
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '1983249'
+        - '1984399'
+        - '1983415'
+        type: 401
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSS.StylesheetArchive
+      canCullStyles: true
+      identifierToStyleMap:
+      - identifier: slide-2-slidestyle
+        style:
+          identifier: '1983249'
+      - identifier: text-0-liststyle-None
+        style:
+          identifier: '1984399'
+      - identifier: text-0-paragraphstyle-Caption
+        style:
+          identifier: '1983415'
+      isLocked: false
+      parentToChildrenStyleMap:
+      - parent:
+          identifier: '1983415'
+      - parent:
+          identifier: '1984065'
+        children:
+        - identifier: '1983933'
+      - parent:
+          identifier: '1984399'
+        children:
+        - identifier: '1984294'
+      styles:
+      - identifier: '1983249'
+      - identifier: '1983415'
+      - identifier: '1983933'
+      - identifier: '1984065'
+      - identifier: '1984294'
+      - identifier: '1984399'
+      stylesFor100:
+        identifierToStyleMap: []
+        styles: []
+      stylesFor101:
+        identifierToStyleMap: []
+        styles: []
+      stylesFor121:
+        identifierToStyleMap: []
+        styles: []
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1984399'
+      messageInfos:
+      - type: 2023
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSWP.ListStyleArchive
+      geometries:
+      - baselineOffset: 0.0
+        scale: 1.0
+        scaleWithText: true
+      - baselineOffset: 0.0
+        scale: 1.0
+        scaleWithText: true
+      - baselineOffset: 0.0
+        scale: 1.0
+        scaleWithText: true
+      - baselineOffset: 0.0
+        scale: 1.0
+        scaleWithText: true
+      - baselineOffset: 0.0
+        scale: 1.0
+        scaleWithText: true
+      - baselineOffset: 0.0
+        scale: 1.0
+        scaleWithText: true
+      - baselineOffset: 0.0
+        scale: 1.0
+        scaleWithText: true
+      - baselineOffset: 0.0
+        scale: 1.0
+        scaleWithText: true
+      - baselineOffset: 0.0
+        scale: 1.0
+        scaleWithText: true
+      indents:
+      - 0.0
+      - 18.0
+      - 36.0
+      - 54.0
+      - 72.0
+      - 90.0
+      - 108.0
+      - 126.0
+      - 144.0
+      labelTypes:
+      - kNone
+      - kNone
+      - kNone
+      - kNone
+      - kNone
+      - kNone
+      - kNone
+      - kNone
+      - kNone
+      overrideCount: 4
+      super:
+        name: None
+        styleIdentifier: text-0-liststyle-None
+        stylesheet:
+          identifier: '4212'
+      textIndents:
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+      - 0.0
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1984294'
+      messageInfos:
+      - objectReferences:
+        - '1984399'
+        type: 2023
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSWP.ListStyleArchive
+      indents:
+      - 0.0
+      - 27.0
+      - 54.0
+      - 81.0
+      - 108.0
+      - 135.0
+      - 162.0
+      - 189.0
+      - 216.0
+      overrideCount: 2
+      super:
+        isVariation: true
+        parent:
+          identifier: '1984399'
+        stylesheet:
+          identifier: '4212'
+      textIndents:
+      - 0.0
+      - 1.8
+      - 3.6
+      - 5.4
+      - 7.2
+      - 9.0
+      - 10.8
+      - 12.6
+      - 14.4
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983249'
+      messageInfos:
+      - type: 9
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideStyleArchive
+      overrideCount: 1
+      slideProperties:
+        fill:
+          color:
+            a: 1.0
+            b: 0.0
+            g: 0.0
+            model: rgb
+            r: 0.0
+            rgbspace: srgb
+      super:
+        name: master slide style
+        styleIdentifier: slide-2-slidestyle
+        stylesheet:
+          identifier: '4212'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983415'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 11
+            - 43
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 11
+            - 47
+          unknownFieldRule: IgnoreAndPreserve
+        - path:
+            path:
+            - 11
+            - 46
+          type: Message
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '1984294'
+        type: 2022
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSWP.ParagraphStyleArchive
+      charProperties:
+        backgroundColorNull: true
+        baselineShift: 0.0
+        bold: false
+        capitalization: kNoCaps
+        capitalizationUsesLinguistics: false
+        compatibilityFontNameNull: true
+        emphasisMarksNull: true
+        fontColor:
+          a: 1.0
+          b: 0.6144771
+          g: 0.5747028
+          model: rgb
+          r: 0.52823824
+          rgbspace: srgb
+        fontFeaturesNull: true
+        fontName: SFHello-Regular
+        fontSize: 15.0
+        isNamedPointSize: false
+        italic: false
+        kerning: 0.0
+        languageNull: true
+        ligatures: kStandardLigatures
+        shadowNull: true
+        strikethru: kNoStrikethru
+        strikethruColorNull: true
+        strikethruWidth: 1.0
+        superscript: kNoScript
+        tracking: 0.0
+        tsdFill:
+          color:
+            a: 1.0
+            b: 0.6144771
+            g: 0.5747028
+            model: rgb
+            r: 0.52823824
+            rgbspace: srgb
+        tsdFillShouldFillTextContainer: false
+        tsdStrokeNull: true
+        underline: kNoUnderline
+        underlineColorNull: true
+        underlineWidth: 1.0
+        wordStrikethru: false
+        wordUnderline: false
+        writingDirection: kWritingDirectionNatural
+      overrideCount: 56
+      paraProperties:
+        alignment: TATvalue0
+        borderPositions: 0
+        decimalTab: .
+        defaultTabStops: 0.0
+        deprecatedBorders: PBTvalue0
+        fillNull: true
+        firstLineIndent: 0.0
+        followingStyleNull: true
+        historicalRuleOffset:
+          x: 0.0
+          y: 0.0
+        hyphenate: true
+        keepLinesTogether: true
+        keepWithNext: false
+        leftIndent: 0.0
+        lineSpacing: {}
+        listStyle:
+          identifier: '1984294'
+        outlineLevel: 4294967295
+        outlineStyle: OSTvalue0
+        pageBreakBefore: false
+        rightIndent: 0.0
+        roundedCorners: false
+        ruleWidth: 1.0
+        showInTocNavigator: false
+        spaceAfter: 0.0
+        spaceBefore: 0.0
+        strokeNull: true
+        tabs:
+          tabs:
+          - leader: ' '
+            position: 72.0
+        widowControl: true
+      super:
+        name: Caption
+        styleIdentifier: text-0-paragraphstyle-Caption
+        stylesheet:
+          identifier: '4212'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983933'
+      messageInfos:
+      - objectReferences:
+        - '1984065'
+        type: 2025
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSWP.ShapeStyleArchive
+      overrideCount: 2
+      shapeProperties:
+        shrinkToFit: false
+        verticalAlignment: kFrameAlignTop
+      super:
+        overrideCount: 2
+        shapeProperties: {}
+        super:
+          isVariation: true
+          parent:
+            identifier: '1984065'
+          stylesheet:
+            identifier: '4212'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1984065'
+      messageInfos:
+      - objectReferences:
+        - '1983415'
+        type: 2025
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSWP.ShapeStyleArchive
+      overrideCount: 9
+      shapeProperties:
+        columns:
+          equalColumns:
+            count: 1
+        padding:
+          bottom: 4.0
+          left: 4.0
+          right: 4.0
+          top: 4.0
+        paragraphStyle:
+          identifier: '1983415'
+        verticalAlignment: kFrameAlignMiddle
+      super:
+        overrideCount: 9
+        shapeProperties:
+          fill: {}
+          opacity: 1.0
+          reflection: {}
+          shadow:
+            angle: 315.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            isEnabled: false
+            offset: 5.0
+            opacity: 1.0
+            radius: 1
+            type: TSDDropShadow
+          stroke:
+            cap: ButtCap
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            join: MiterJoin
+            miterLimit: 4.0
+            pattern:
+              count: 0
+              pattern:
+              - 0.0
+              - 0.0
+              - 0.0
+              - 0.0
+              - 0.0
+              - 0.0
+              phase: 0.0
+              type: TSDEmptyPattern
+            width: 1.0
+        super:
+          stylesheet:
+            identifier: '4212'

@@ -1,0 +1,27 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1983146'
+      messageInfos:
+      - objectReferences:
+        - '1984466'
+        - '1983865'
+        type: 6005
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.TableDataList
+      entries:
+      - key: 1
+        refcount: 1
+        reference:
+          identifier: '1984466'
+      - key: 2
+        refcount: 1
+        reference:
+          identifier: '1983865'
+      listType: STYLE
+      nextListID: 3

@@ -1,0 +1,167 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '71'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 3
+          type: Message
+          unknownFieldRule: IgnoreAndPreserve
+        type: 11011
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSP.DocumentMetadata
+      dataPropertiesV1:
+        properties:
+        - creationTimeIntervalSince1970: 1771081621.436398
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: Hx2P+BIDaS//69jv6v4me2MpG5Q=
+          expectsMatchedDigest: true
+        - digest: SqVWQiXW68RtQDZgyPl93RGuFYs=
+          expectsMatchedDigest: true
+        - digest: 7+AbL+TbtthxvcvnhLh5EA3tzmg=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.536502
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: G48TNTZcQZUTbeuLbI1pAECKz/Y=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.504283
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: vdVzzHmZKyYuLyV0Y2UtBNU0htA=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.613389
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: 1SNjdHw40zS6ibQb3nf3JWxtg8w=
+          expectsMatchedDigest: true
+        - digest: T1LlXaiC2KxatAMrzRttabPz4MY=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.591864
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: XUWrVEbikcRwDvD0MJcxMdyzHQ8=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.597105
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: dfWNtZUayOrt6KzVCUDH0y7ibu8=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.531938
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: 9ZAUGTLNl22+a2KDKV4edqWfmQk=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1683764189.6943111
+          creationVersion:
+          - 13
+          - 1
+          - 2
+          digest: +2dYA4mOVrl/Ysihjrk75HUf/DE=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.526709
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: WkNRQ3daFTErDVkTIQGOon5b1qg=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.608031
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: k49ZqCSwgxAOyQAyQ+B9eXTA9jU=
+          expectsMatchedDigest: true
+        - digest: fEBodjRbP0XnCZytlCbtinDWp+g=
+          expectsMatchedDigest: true
+        - digest: IZQyWd44nbyHlYASofqnIyQ0wQw=
+          expectsMatchedDigest: true
+        - digest: tncMUj70aU/uVoSrlH3ubgAXuhQ=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.588315
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: 6C8IMEKPLjIj2YTeA9aJ8zaViGA=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.5683498
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: oO0zFcR7OOysC+wpS7DjfOuZ/0s=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.575242
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: chTN5TEQs+q4HAF3+fAZXFhbuSw=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.5845551
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: dubRb0w4ra9FLpxmk21eGj6aFJE=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.602572
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: 9oZrBCwTXLG+qVVOzTq5X23yTcM=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.641024
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: ePvxYE6SvNsEcCP3TXa6Wri4Xzs=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.687911
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: Tr5pnpJXVQ+6/nB8ri/C8g5StKg=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081621.690413
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: 2uc1IcXIVqHrairGvvL0NpZdMss=
+          expectsMatchedDigest: true
+        - creationTimeIntervalSince1970: 1771081626.1376271
+          creationVersion:
+          - 14
+          - 4
+          - 1
+          digest: CZ2HirNHomIAgrba4EXoXIu2WQ4=
+          expectsMatchedDigest: true
+      isInCollaborationMode: false

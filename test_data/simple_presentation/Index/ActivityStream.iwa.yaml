@@ -1,0 +1,374 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337828'
+      messageInfos:
+      - objectReferences:
+        - '2337830'
+        - '2337831'
+        - '2337832'
+        - '2337833'
+        type: 280
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.ActivityStreamArchive
+      acknowledgedActivityArray:
+        identifier: '2337830'
+      activityCounter:
+        actionTypeCounter:
+        - actionType: 1
+          count: 0
+        - actionType: 2
+          count: 0
+        - actionType: 9
+          count: 0
+        - actionType: 10
+          count: 2
+        cursorTypeCounter:
+        - count: 0
+          cursorType: 0
+        - count: 3
+          cursorType: 1
+      activityStreamTransformationState:
+        actionType: Coalesce
+        lastActivityCoalescedDate:
+          seconds: 792530594.721932
+        nextActivityToTransformIndex: 0
+        oldestRevisionSequenceAfterTransformed: 1
+        preservingRevisionSequenceOrder: true
+        timestampOfLastActivityWhenLastActivityCoalescing: 1769018297.207042
+      authorCache:
+        identifier: '2337833'
+      didUpgradeCommentsToActivities: true
+      unacknowledgedLocalActivityArray:
+        identifier: '2337831'
+      unacknowledgedRemoteActivityArray:
+        identifier: '2337832'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337830'
+      messageInfos:
+      - objectReferences:
+        - '2337851'
+        type: 283
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.ActivityStreamActivityArray
+      largeArray:
+        largeArray:
+          estimatedByteSize: '3401'
+          maxSegmentElementCount: '5000'
+          maxSegmentSize: '262144'
+          ranges:
+          - length: 2
+            location: 0
+          segments:
+          - identifier: '2337851'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337851'
+      messageInfos:
+      - objectReferences:
+        - '2339229'
+        - '2339233'
+        type: 284
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.ActivityStreamActivityArraySegment
+      largeArraySegment:
+        elements:
+        - identifier: '2339229'
+        - identifier: '2339233'
+        largeArraySegment: {}
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2339229'
+      messageInfos:
+      - objectReferences:
+        - '2339237'
+        type: 281
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.ActivityArchive
+      authorIdentifier:
+        lower: '4993821472134963296'
+        upper: '15446048688499636867'
+      cursorCollectionPersistenceWrappers:
+      - identifier: '2339237'
+      didPrepareSerializedStringOnServer: true
+      nondirectionalActionType: 10
+      revisionSequence: 241
+      shouldSendNotification: true
+      timestamp:
+        seconds: 790711096.6377349
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2339237'
+      messageInfos:
+      - type: 289
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSCK.ActivityCursorCollectionPersistenceWrapperArchive
+      activityCursorCollection:
+        textCursor:
+          '[TSWP.CollaboratorTextCursorSubselectionArchive.text_cursor_subselection]':
+            textSelection:
+              caretAffinity: CaretAffinity_Start
+              deprecatedType: SelectionType_Normal_DEPRECATED
+              leadingCharIndex: 4294967295
+              leadingEdge: true
+              ranges:
+              - length: 2
+                location: 0
+              smartFieldRange:
+                length: 0
+                location: 4294967295
+              styleInsertionBehavior: StyleInsertionBehavior_NoGrow
+              type: SelectionType_Logical
+              visualDefinitionRange:
+                length: 2
+                location: 0
+          idPath:
+            uuids:
+            - lower: '7371493005177400014'
+              upper: '16665070211174493877'
+            - lower: '15294626959198172789'
+              upper: '8802182122666137260'
+            - lower: '15150915673682888009'
+              upper: '6145331125267773343'
+            - lower: '14576643094833697655'
+              upper: '11271555933648248235'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2339233'
+      messageInfos:
+      - objectReferences:
+        - '2339238'
+        - '2339239'
+        type: 281
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.ActivityArchive
+      authorIdentifier:
+        lower: '4993821472134963296'
+        upper: '15446048688499636867'
+      cursorCollectionPersistenceWrappers:
+      - identifier: '2339238'
+      - identifier: '2339239'
+      didPrepareSerializedStringOnServer: true
+      direction: 1
+      nondirectionalActionType: 10
+      revisionSequence: 244
+      shouldSendNotification: true
+      timestamp:
+        seconds: 790711097.207042
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2339238'
+      messageInfos:
+      - type: 289
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSCK.ActivityCursorCollectionPersistenceWrapperArchive
+      activityCursorCollection:
+        textCursor:
+          '[TSWP.CollaboratorTextCursorSubselectionArchive.text_cursor_subselection]':
+            textSelection:
+              caretAffinity: CaretAffinity_Start
+              deprecatedType: SelectionType_Normal_DEPRECATED
+              leadingCharIndex: 4294967295
+              leadingEdge: true
+              ranges:
+              - length: 55
+                location: 0
+              smartFieldRange:
+                length: 0
+                location: 4294967295
+              styleInsertionBehavior: StyleInsertionBehavior_NoGrow
+              type: SelectionType_Logical
+              visualDefinitionRange:
+                length: 55
+                location: 0
+          idPath:
+            uuids:
+            - lower: '7371493005177400014'
+              upper: '16665070211174493877'
+            - lower: '15294626959198172789'
+              upper: '8802182122666137260'
+            - lower: '15150915673682888009'
+              upper: '6145331125267773343'
+            - lower: '14576643094833697655'
+              upper: '11271555933648248235'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2339239'
+      messageInfos:
+      - type: 289
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSCK.ActivityCursorCollectionPersistenceWrapperArchive
+      activityCursorCollection:
+        textCursor:
+          '[TSWP.CollaboratorTextCursorSubselectionArchive.text_cursor_subselection]':
+            textSelection:
+              caretAffinity: CaretAffinity_Start
+              deprecatedType: SelectionType_Normal_DEPRECATED
+              leadingCharIndex: 55
+              leadingEdge: true
+              ranges:
+              - length: 0
+                location: 55
+              smartFieldRange:
+                length: 0
+                location: 4294967295
+              styleInsertionBehavior: StyleInsertionBehavior_NoGrow
+              type: SelectionType_Logical
+              visualDefinitionRange:
+                length: 0
+                location: 55
+          idPath:
+            uuids:
+            - lower: '7371493005177400014'
+              upper: '16665070211174493877'
+            - lower: '15294626959198172789'
+              upper: '8802182122666137260'
+            - lower: '15150915673682888009'
+              upper: '6145331125267773343'
+            - lower: '14576643094833697655'
+              upper: '11271555933648248235'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337831'
+      messageInfos:
+      - objectReferences:
+        - '2337849'
+        type: 283
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.ActivityStreamActivityArray
+      largeArray:
+        largeArray:
+          maxSegmentElementCount: '5000'
+          maxSegmentSize: '262144'
+          ranges:
+          - length: 0
+            location: 0
+          segments:
+          - identifier: '2337849'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337849'
+      messageInfos:
+      - type: 284
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.ActivityStreamActivityArraySegment
+      largeArraySegment:
+        largeArraySegment: {}
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337832'
+      messageInfos:
+      - type: 283
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.ActivityStreamActivityArray
+      largeArray:
+        largeArray:
+          maxSegmentElementCount: '5000'
+          maxSegmentSize: '262144'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337833'
+      messageInfos:
+      - objectReferences:
+        - '2337860'
+        type: 279
+        version:
+        - 12
+        - 2
+        - 6
+    objects:
+    - _pbtype: TSCK.ActivityAuthorCacheArchive
+      authors:
+      - identifier: '2337860'
+      fallbackPublicIdCache:
+      - identifier:
+          lower: '4993821472134963296'
+          upper: '15446048688499636867'
+        publicIdentifier: 9B2ECBF0-8258-46E8-9AFB-A39905601F97:1441157793e78ab0519637f20a01ea237804e12333e16db59da202cce58ff911|9B2ECBF0-8258-46E8-9AFB-A39905601F97:be02d04a36a6196fa897273028ec97be23bca0907176658a868881cbba7671e1
+      firstJoinCache:
+      - firstJoinDate:
+          seconds: 748970396.970237
+        identifier:
+          lower: '4993821472134963296'
+          upper: '15446048688499636867'
+      indexCache:
+      - authorIndex: '0'
+        identifier:
+          lower: '4993821472134963296'
+          upper: '15446048688499636867'
+      lastAuditDate:
+        seconds: 792095414.145957
+      shareParticipantIdCache:
+      - identifier:
+          lower: '4993821472134963296'
+          upper: '15446048688499636867'
+        shareParticipantId: A009FD2D-3F05-48BB-9BF1-2BBA2D2CCDB3
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '2337860'
+      messageInfos:
+      - type: 286
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TSCK.ActivityAuthorArchive
+      color:
+        a: 1.0
+        b: 0.3529412
+        g: 0.9372549
+        model: rgb
+        r: 0.98039216
+        rgbspace: srgb
+      isPublicAuthor: false
+      publicIds:
+      - 9B2ECBF0-8258-46E8-9AFB-A39905601F97:1441157793e78ab0519637f20a01ea237804e12333e16db59da202cce58ff911
+      - 9B2ECBF0-8258-46E8-9AFB-A39905601F97:be02d04a36a6196fa897273028ec97be23bca0907176658a868881cbba7671e1
+      shareParticipantId: A009FD2D-3F05-48BB-9BF1-2BBA2D2CCDB3

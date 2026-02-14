@@ -115,3 +115,95 @@ Either:
 See `docs/style_dependency_breakdown.md` for the full analysis including:
 - Drawable Internal Dependency Edges (shows which styles reference which)
 - Ingress Sources (shows what content types need which styles)
+
+## 2026-02-13 Runtime Findings (Important)
+
+### What was validated
+- `test_data/simple_unpacked` roundtrip (`pack` -> `open`) does **not** emit `TSPersistence Code=7` in current tests.
+- Multiple minimal variants (`v18+`) still fail with:
+  - `Object [...] was not unarchived`
+  - `Could not read document object ... code=259 ... [MissingObject]`
+  - `Import document error ... TSPersistence Code=7`
+
+### Key observation
+- Failure persists even when `DocumentStylesheet.iwa.yaml` is restored to full source content.
+- Adding back `Index/Tables/*` and `Index/TemplateSlide*` did not remove the same `MissingObject` signature.
+- This indicates the current hard boundary is **not just stylesheet count**; `Document.iwa` / `KN.ThemeArchive` pruning is also breaking runtime object materialization.
+
+### Concrete failing object set (stable signal)
+- `TSDShapeStyle-1983781`
+- `TSDShapeStyle-1983780`
+- `TSDShapeStyle-1996665`
+- `TSDMediaStyle-1984186`
+- `TSDMediaStyle-1983799`
+- `TSDShapeStyle-1983737`
+- `TSWPCharacterStyle-1984084`
+- `TSWPParagraphStyle-1984323`
+- `TSWPDropCapStyle-2028377`
+- `TSWPParagraphStyle-2031795`
+
+### Updated next step
+1. Keep `KN.ThemeArchive` semantics unchanged from source as long as possible.
+2. Isolate minimal slide/file pruning first (with full theme+stylesheet), then prune theme/style in smaller deltas.
+3. Continue using runtime log signature above as the pass/fail gate (not just dangling-ref checks).
+
+## New Native Baseline (2026-02-14)
+
+Use `SINGLE_SLIDE_BLANK.key` as the primary baseline for next pruning attempts.
+
+Why:
+- Single real slide
+- No owned drawables on the slide
+- Valid unpacked graph with `dangling archive refs = 0`
+- Smaller than placeholder/title variants while preserving a Keynote-native valid theme graph
+
+### Working Reduced Baseline
+Built and validated:
+- `/private/tmp/SINGLE_SLIDE_BLANK_v4_drop_doc_aux.key`
+
+What has already been removed safely:
+- `calculationEngine` reference + `Index/CalculationEngine.iwa.yaml`
+- `viewState` reference + `Index/ViewState.iwa.yaml`
+- `annotationAuthorStorage` reference + `Index/AnnotationAuthorStorage.iwa.yaml`
+- `customFormatList` and `functionBrowserState` document-level refs/archives
+
+This is the current launch point for deeper theme/template/style pruning.
+
+## Native Template/Theme Pruning Results (2026-02-14)
+
+### Open Validation Rule (strict)
+Treat a variant as **PASS** only if all are true:
+1. `Keynote` process stays running after open.
+2. AppleScript document list contains the exact target `.key` file.
+3. No new `~/Library/Logs/DiagnosticReports/Keynote-*.ips` crash file is created.
+
+### Hard Invariants Confirmed
+- `v7_notemplates` (`/private/tmp/SINGLE_SLIDE_BLANK_v7_notemplates.key`) => **FAIL**
+  - Keynote aborts/crashes when all templates are removed.
+- `v8_theme_template_only` (kept theme template but removed `Slide.templateSlide`) => **FAIL**
+  - Slide-level `templateSlide` linkage is required.
+
+### Template Subgraph Pruning (from stable `v6`)
+- `v9_template_stripped` => **PASS**
+  - Removed 18 archives from `TemplateSlide-4061050.iwa.yaml` (placeholder/shape/storage subtree).
+  - Kept `KN.SlideArchive` template root + required core fields.
+- `v10_drop_body_styles` => **FAIL (crash)**
+  - Crash report shows `NSInvalidArgumentException`:
+    - `*** -[__NSPlaceholderArray initWithObjects:count:]: attempt to insert nil object from objects[0]`
+  - Interpretation: body style arrays cannot be removed completely.
+- `v11_drop_guide` => **PASS**
+  - `userDefinedGuideStorage` removable.
+- `v12_drop_classic` => **PASS**
+  - `classicStylesheetRecord` removable.
+- `v13_drop_guide_classic` => **PASS**
+  - Both above removals together are safe.
+- `v15_body_arrays_single` => **PASS**
+  - `bodyParagraphStyles` and `bodyListStyles` can be trimmed to one entry each.
+- `v22_body_single_drop_layer` => **PASS**
+  - Also safe to remove `slideObjectsLayerWithTemplate` after body arrays are trimmed.
+
+### Current Best Artifact
+- `/private/tmp/SINGLE_SLIDE_BLANK_v22_body_single_drop_layer.key`
+- Unpacked tree: `Defined archive IDs: 533` (down from native blank `926`)
+- Validator: `dangling archive refs = 0`
+- Runtime: opens in Keynote with strict pass rule above.

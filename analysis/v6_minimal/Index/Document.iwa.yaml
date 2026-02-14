@@ -1,0 +1,3435 @@
+chunks:
+- archives:
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '1'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 3
+            - 1
+            - 17
+          type: Message
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4061722'
+        type: 1
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.DocumentArchive
+      show:
+        identifier: '4061722'
+      super:
+        canUseHevc: false
+        collaborativeMediaCompatibilityUpgradeDidFail: false
+        documentLanguage: en
+        isContentSource: false
+        needsMediaCompatibilityUpgrade: false
+        super:
+          creationLocaleIdentifier: en_US
+          formattingSymbols:
+            amSymbol: AM
+            calendar: gregorian
+            currencyCode: USD
+            currencyDecimalSeparator: .
+            currencyGroupingSeparator: ','
+            currencyPattern: "\xA4#,##0.00"
+            currencySymbols:
+            - code: AUD
+              symbol: A$
+            - code: BRL
+              symbol: R$
+            - code: CAD
+              symbol: CA$
+            - code: CNY
+              symbol: "CN\xA5"
+            - code: EUR
+              symbol: "\u20AC"
+            - code: GBP
+              symbol: "\xA3"
+            - code: HKD
+              symbol: HK$
+            - code: ILS
+              symbol: "\u20AA"
+            - code: INR
+              symbol: "\u20B9"
+            - code: JPY
+              symbol: "\xA5"
+            - code: KRW
+              symbol: "\u20A9"
+            - code: MXN
+              symbol: MX$
+            - code: NZD
+              symbol: NZ$
+            - code: PHP
+              symbol: "\u20B1"
+            - code: TWD
+              symbol: NT$
+            - code: USD
+              symbol: $
+            - code: VND
+              symbol: "\u20AB"
+            - code: XAF
+              symbol: FCFA
+            - code: XCD
+              symbol: EC$
+            - code: XCG
+              symbol: Cg.
+            - code: XOF
+              symbol: "F\u202FCFA"
+            - code: XPF
+              symbol: CFPF
+            - code: XXX
+              symbol: "\xA4"
+            decimalPattern: '#,##0.###'
+            decimalSeparator: .
+            eras:
+            - BC
+            - AD
+            exponentialSymbol: E
+            fullDatePattern: EEEE, MMMM d, y
+            fullTimePattern: "h:mm:ss\u202Fa zzzz"
+            groupingSeparator: ','
+            infinitySymbol: "+\u221E"
+            longDatePattern: MMMM d, y
+            longEras:
+            - Before Christ
+            - Anno Domini
+            longTimePattern: "h:mm:ss\u202Fa z"
+            mediumDatePattern: MMM d, y
+            mediumTimePattern: "h:mm:ss\u202Fa"
+            minusSign: '-'
+            months:
+            - January
+            - February
+            - March
+            - April
+            - May
+            - June
+            - July
+            - August
+            - September
+            - October
+            - November
+            - December
+            nanSymbol: NaN
+            numberingSystem: latn
+            perMilleSymbol: "\u2030"
+            percentPattern: '#,##0%'
+            percentSymbol: '%'
+            plusSign: +
+            pmSymbol: PM
+            quarters:
+            - 1st quarter
+            - 2nd quarter
+            - 3rd quarter
+            - 4th quarter
+            scientificPattern: '#E0'
+            shortDatePattern: M/d/yy
+            shortMonths:
+            - Jan
+            - Feb
+            - Mar
+            - Apr
+            - May
+            - Jun
+            - Jul
+            - Aug
+            - Sep
+            - Oct
+            - Nov
+            - Dec
+            shortQuarters:
+            - Q1
+            - Q2
+            - Q3
+            - Q4
+            shortTimePattern: "h:mm\u202Fa"
+            shortWeekdays:
+            - Sun
+            - Mon
+            - Tue
+            - Wed
+            - Thu
+            - Fri
+            - Sat
+            standaloneMonths:
+            - January
+            - February
+            - March
+            - April
+            - May
+            - June
+            - July
+            - August
+            - September
+            - October
+            - November
+            - December
+            standaloneQuarters:
+            - 1st quarter
+            - 2nd quarter
+            - 3rd quarter
+            - 4th quarter
+            standaloneShortMonths:
+            - Jan
+            - Feb
+            - Mar
+            - Apr
+            - May
+            - Jun
+            - Jul
+            - Aug
+            - Sep
+            - Oct
+            - Nov
+            - Dec
+            standaloneShortQuarters:
+            - Q1
+            - Q2
+            - Q3
+            - Q4
+            standaloneShortWeekdays:
+            - Sun
+            - Mon
+            - Tue
+            - Wed
+            - Thu
+            - Fri
+            - Sat
+            standaloneTinyMonths:
+            - J
+            - F
+            - M
+            - A
+            - M
+            - J
+            - J
+            - A
+            - S
+            - O
+            - N
+            - D
+            standaloneTinyWeekdays:
+            - S
+            - M
+            - T
+            - W
+            - T
+            - F
+            - S
+            standaloneWeekdays:
+            - Sunday
+            - Monday
+            - Tuesday
+            - Wednesday
+            - Thursday
+            - Friday
+            - Saturday
+            tinyMonths:
+            - J
+            - F
+            - M
+            - A
+            - M
+            - J
+            - J
+            - A
+            - S
+            - O
+            - N
+            - D
+            tinyWeekdays:
+            - S
+            - M
+            - T
+            - W
+            - T
+            - F
+            - S
+            version: '4301.00'
+            weekdays:
+            - Sunday
+            - Monday
+            - Tuesday
+            - Wednesday
+            - Thursday
+            - Friday
+            - Saturday
+          hasUserDefinedLocale: false
+          localeIdentifier: en_US
+          preventImageConversionOnOpen: true
+          shouldAllowLigaturesInMinimallyTrackedText: true
+          shouldMeasureNegativelyTrackedTextCorrectly: true
+          useOptimizedTextVerticalAlignment: true
+        templateIdentifier: Application/20_BasicBlack/Wide
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061722'
+      messageInfos:
+      - objectReferences:
+        - '4061486'
+        - '4060451'
+        - '4061725'
+        - '4060458'
+        type: 2
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.ShowArchive
+      automaticallyPlaysUponOpen: false
+      autoplayBuildDelay: 2.0
+      autoplayTransitionDelay: 5.0
+      idleTimerActive: false
+      idleTimerDelay: 900.0
+      loopPresentation: false
+      mode: kKNShowModeNormal
+      size:
+        height: 1080.0
+        width: 1920.0
+      slideTree:
+        slides:
+        - identifier: '4061486'
+      soundtrack:
+        identifier: '4060458'
+      stylesheet:
+        identifier: '4061725'
+      theme:
+        identifier: '4060451'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061486'
+      messageInfos:
+      - dataReferences:
+        - '8068'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4061487'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuilds: false
+      hasExplicitBuildsCacheVersion: 2
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '4061487'
+      templateSlideId:
+        lower: '13136961236261578088'
+        upper: '11957512973722139788'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '8068'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060451'
+      messageInfos:
+      - dataReferences:
+        - '3789'
+        - '3789'
+        - '3789'
+        - '3789'
+        - '3789'
+        - '3789'
+        fieldInfos:
+        - path:
+            path:
+            - 9
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserve
+        objectReferences:
+        - '4060520'
+        - '4060495'
+        - '4060496'
+        - '4060497'
+        - '4060498'
+        - '4060499'
+        - '4060500'
+        - '4060501'
+        - '4060502'
+        - '4060503'
+        - '4060504'
+        - '4060505'
+        - '4060506'
+        - '4060507'
+        - '4060508'
+        - '4060509'
+        - '4060510'
+        - '4060511'
+        - '4060512'
+        - '4060513'
+        - '4060514'
+        - '4060515'
+        - '4060516'
+        - '4060517'
+        - '4060518'
+        - '4060519'
+        - '4060459'
+        - '4060460'
+        - '4060461'
+        - '4060462'
+        - '4060463'
+        - '4060489'
+        - '4060490'
+        - '4060491'
+        - '4060492'
+        - '4060493'
+        - '4060494'
+        - '4060464'
+        - '4060465'
+        - '4060466'
+        - '4060467'
+        - '4060472'
+        - '4060476'
+        - '4060474'
+        - '4060475'
+        - '4060468'
+        - '4060473'
+        - '4060469'
+        - '4060470'
+        - '4060471'
+        - '4061025'
+        - '4061026'
+        - '4061027'
+        - '4061028'
+        - '4061029'
+        - '4061030'
+        - '4060691'
+        - '4060716'
+        - '4060741'
+        - '4060766'
+        - '4060791'
+        - '4060816'
+        - '4060850'
+        - '4060884'
+        - '4060918'
+        - '4060952'
+        - '4060986'
+        - '4061020'
+        - '4061021'
+        - '4061022'
+        - '4061754'
+        - '4061049'
+        - '4060452'
+        - '4061031'
+        - '4061032'
+        - '4061033'
+        - '4061034'
+        - '4061035'
+        - '4061036'
+        - '4061037'
+        - '4061038'
+        - '4061039'
+        - '4061040'
+        - '4061041'
+        - '4061042'
+        - '4061043'
+        - '4061044'
+        - '4061045'
+        - '4061046'
+        - '4061047'
+        - '4061048'
+        type: 10
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.ThemeArchive
+      defaultTemplateSlideNode:
+        identifier: '4061049'
+      defaultTemplateSlideNodeIsOurBestGuess: false
+      defaultTemplateSlideNodeReference:
+        identifier: '4061049'
+      liveVideoSourceCollection:
+        identifier: '4060452'
+      motionBackgroundStylePresets:
+      - identifier: '4061031'
+      - identifier: '4061032'
+      - identifier: '4061033'
+      - identifier: '4061034'
+      - identifier: '4061035'
+      - identifier: '4061036'
+      - identifier: '4061037'
+      - identifier: '4061038'
+      - identifier: '4061039'
+      - identifier: '4061040'
+      - identifier: '4061041'
+      - identifier: '4061042'
+      - identifier: '4061043'
+      - identifier: '4061044'
+      - identifier: '4061045'
+      - identifier: '4061046'
+      - identifier: '4061047'
+      - identifier: '4061048'
+      super:
+        '[TSA.ThemePresetsArchive.extension]':
+          captionStylePresets:
+          - identifier: '4061021'
+          - identifier: '4061022'
+          svgImportStylePresets:
+          - identifier: '4061754'
+        '[TSCH.ChartPresetsArchive.extension]':
+          chartPresets:
+          - identifier: '4060850'
+          - identifier: '4060884'
+          - identifier: '4060918'
+          - identifier: '4060952'
+          - identifier: '4060986'
+          - identifier: '4061020'
+        '[TSD.ThemePresetsArchive.extension]':
+          drawingLineStylePresets:
+          - identifier: '4060520'
+          gradientFillPresets:
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 1.0
+                  g: 0.6332163
+                  model: rgb
+                  r: 0.0
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.5019608
+                  g: 0.30196077
+                  model: rgb
+                  r: 5.1130108e-08
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.6156865
+                  g: 0.6588236
+                  model: rgb
+                  r: 3.867146e-07
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.34901968
+                  g: 0.35294116
+                  model: rgb
+                  r: 1.1084115e-07
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.0
+                  g: 0.6941177
+                  model: rgb
+                  r: 0.11372567
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.020366449
+                  g: 0.30702633
+                  model: rgb
+                  r: 0.0010093193
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.0
+                  g: 0.72941196
+                  model: rgb
+                  r: 0.97254914
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.0
+                  g: 0.37254897
+                  model: rgb
+                  r: 0.8431373
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.04681442
+                  g: 0.13502786
+                  model: rgb
+                  r: 0.9331457
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.0077625457
+                  g: 0.051970787
+                  model: rgb
+                  r: 0.5018368
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          - gradient:
+              advancedGradient: false
+              anglegradient:
+                gradientangle: 4.712389
+              opacity: 1.0
+              stops:
+              - color:
+                  a: 1.0
+                  b: 0.48235297
+                  g: 0.16078421
+                  model: rgb
+                  r: 0.7960785
+                  rgbspace: srgb
+                fraction: 0.0
+                inflection: 0.5
+              - color:
+                  a: 1.0
+                  b: 0.27841622
+                  g: 0.056166396
+                  model: rgb
+                  r: 0.39589566
+                  rgbspace: srgb
+                fraction: 1.0
+                inflection: 0.5
+              type: Linear
+          imageFillPresets:
+          - image:
+              fillsize:
+                height: 128.0
+                width: 128.0
+              imagedata:
+                identifier: '3789'
+              interpretsUntaggedImageDataAsGeneric: true
+              referencecolor:
+                a: 1.0
+                b: 0.7137255
+                g: 0.49019608
+                model: rgb
+                r: 0.09803922
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.8439976
+                b: 0.72941196
+                g: 0.46274507
+                model: rgb
+                r: 5.109897e-07
+                rgbspace: srgb
+          - image:
+              fillsize:
+                height: 128.0
+                width: 128.0
+              imagedata:
+                identifier: '3789'
+              interpretsUntaggedImageDataAsGeneric: true
+              referencecolor:
+                a: 1.0
+                b: 0.49411765
+                g: 0.50980395
+                model: rgb
+                r: 0.11372549
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.81959724
+                b: 0.46274507
+                g: 0.48235297
+                model: rgb
+                r: 2.2410293e-07
+                rgbspace: srgb
+          - image:
+              fillsize:
+                height: 128.0
+                width: 128.0
+              imagedata:
+                identifier: '3789'
+              interpretsUntaggedImageDataAsGeneric: true
+              referencecolor:
+                a: 1.0
+                b: 0.11764706
+                g: 0.47843137
+                model: rgb
+                r: 0.12156863
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.815746
+                b: 0.0
+                g: 0.44313732
+                model: rgb
+                r: 0.003921787
+                rgbspace: srgb
+          - image:
+              fillsize:
+                height: 128.0
+                width: 128.0
+              imagedata:
+                identifier: '3789'
+              interpretsUntaggedImageDataAsGeneric: true
+              referencecolor:
+                a: 1.0
+                b: 0.13333334
+                g: 0.5882353
+                model: rgb
+                r: 0.92156863
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.7893376
+                b: 0.0
+                g: 0.5764707
+                model: rgb
+                r: 1.0
+                rgbspace: srgb
+          - image:
+              fillsize:
+                height: 128.0
+                width: 128.0
+              imagedata:
+                identifier: '3789'
+              interpretsUntaggedImageDataAsGeneric: true
+              referencecolor:
+                a: 1.0
+                b: 0.1254902
+                g: 0.2
+                model: rgb
+                r: 0.69411767
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.80199164
+                b: 0.0
+                g: 0.09159625
+                model: rgb
+                r: 0.7096347
+                rgbspace: srgb
+          - image:
+              fillsize:
+                height: 128.0
+                width: 128.0
+              imagedata:
+                identifier: '3789'
+              interpretsUntaggedImageDataAsGeneric: true
+              referencecolor:
+                a: 1.0
+                b: 0.32941177
+                g: 0.14117648
+                model: rgb
+                r: 0.43137255
+                rgbspace: srgb
+              technique: Tile
+              tint:
+                a: 0.8496919
+                b: 0.27841622
+                g: 0.056166396
+                model: rgb
+                r: 0.39589566
+                rgbspace: srgb
+          imageStylePresets:
+          - identifier: '4060508'
+          - identifier: '4060509'
+          - identifier: '4060510'
+          - identifier: '4060511'
+          - identifier: '4060512'
+          - identifier: '4060513'
+          lineStylePresets:
+          - identifier: '4060495'
+          - identifier: '4060496'
+          - identifier: '4060497'
+          - identifier: '4060498'
+          - identifier: '4060499'
+          - identifier: '4060500'
+          movieStylePresets:
+          - identifier: '4060514'
+          - identifier: '4060515'
+          - identifier: '4060516'
+          - identifier: '4060517'
+          - identifier: '4060518'
+          - identifier: '4060519'
+          shadowPresets:
+          - angle: 90.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            isEnabled: true
+            offset: 2.0
+            opacity: 0.5
+            radius: 5
+            type: TSDDropShadow
+          - angle: 45.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            isEnabled: true
+            offset: 5.0
+            opacity: 0.5
+            radius: 4
+            type: TSDDropShadow
+          - angle: 90.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            isEnabled: true
+            offset: 8.0
+            opacity: 0.5
+            radius: 10
+            type: TSDDropShadow
+          - angle: 45.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            isEnabled: true
+            offset: 0.0
+            opacity: 0.75
+            radius: 10
+            type: TSDDropShadow
+          - angle: 90.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            curvedShadow:
+              curve: -0.12309546
+            isEnabled: true
+            offset: 0.665777
+            opacity: 1.0
+            radius: 15
+            type: TSDCurvedShadow
+          - angle: 90.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            curvedShadow:
+              curve: 0.16487873
+            isEnabled: true
+            offset: 1.0
+            opacity: 0.75
+            radius: 15
+            type: TSDCurvedShadow
+          - angle: 0.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            contactShadow:
+              height: 0.17364818
+            isEnabled: true
+            offset: 0.0
+            opacity: 0.75
+            radius: 28
+            type: TSDContactShadow
+          - angle: 0.0
+            color:
+              a: 1.0
+              b: 0.0
+              g: 0.0
+              model: rgb
+              r: 0.0
+              rgbspace: srgb
+            contactShadow:
+              height: 0.25
+            isEnabled: true
+            offset: 9.41875
+            opacity: 0.75
+            radius: 30
+            type: TSDContactShadow
+          shapeStylePresets:
+          - identifier: '4060501'
+          - identifier: '4060502'
+          - identifier: '4060503'
+          - identifier: '4060504'
+          - identifier: '4060505'
+          - identifier: '4060506'
+          textboxStylePresets:
+          - identifier: '4060507'
+        '[TST.ThemePresetsArchive.extension]':
+          tableStylePresets:
+          - identifier: '4060691'
+          - identifier: '4060716'
+          - identifier: '4060741'
+          - identifier: '4060766'
+          - identifier: '4060791'
+          - identifier: '4060816'
+        '[TSWP.ThemePresetsArchive.extension]':
+          characterStylePresets:
+          - identifier: '4060489'
+          - identifier: '4060490'
+          - identifier: '4060491'
+          - identifier: '4060492'
+          - identifier: '4060493'
+          - identifier: '4060494'
+          dropcapStylePresets:
+          - identifier: '4061025'
+          - identifier: '4061026'
+          - identifier: '4061027'
+          - identifier: '4061028'
+          - identifier: '4061029'
+          - identifier: '4061030'
+          listStylePresets:
+          - identifier: '4060459'
+          - identifier: '4060460'
+          - identifier: '4060461'
+          - identifier: '4060462'
+          - identifier: '4060463'
+          paragraphStylePresets:
+          - identifier: '4060464'
+          - identifier: '4060465'
+          - identifier: '4060466'
+          - identifier: '4060467'
+          - identifier: '4060472'
+          - identifier: '4060476'
+          - identifier: '4060474'
+          - identifier: '4060475'
+          - identifier: '4060468'
+          - identifier: '4060473'
+          - identifier: '4060469'
+          - identifier: '4060470'
+          - identifier: '4060471'
+        colorPresets:
+        - a: 1.0
+          b: 0.99987847
+          g: 1.0
+          model: rgb
+          r: 0.9999166
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.6627451
+          g: 0.6627452
+          model: rgb
+          r: 0.6627451
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.4235294
+          g: 0.4235295
+          model: rgb
+          r: 0.42352945
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.26274502
+          g: 0.26274508
+          model: rgb
+          r: 0.26274508
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.0
+          g: 0.0
+          model: rgb
+          r: 0.0
+          rgbspace: srgb
+        - a: 0.0
+          b: 0.0
+          g: 0.0
+          model: rgb
+          r: 0.0
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.99999994
+          g: 0.6336031
+          model: rgb
+          r: 0.00063899887
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.72913677
+          g: 0.46245927
+          model: rgb
+          r: 3.419328e-07
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.50000006
+          g: 0.30124688
+          model: rgb
+          r: 0.0011307648
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.38549268
+          g: 0.20363876
+          model: rgb
+          r: 0.0
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.8101378
+          g: 0.90745443
+          model: rgb
+          r: 0.09357763
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.6173997
+          g: 0.6570008
+          model: rgb
+          r: 0.019267736
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.46086103
+          g: 0.48201585
+          model: rgb
+          r: 0.0073721916
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.3473849
+          g: 0.354754
+          model: rgb
+          r: 0.0022591485
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.20910874
+          g: 0.84570354
+          model: rgb
+          r: 0.37974793
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.0017172571
+          g: 0.6937542
+          model: rgb
+          r: 0.11306285
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.0017366778
+          g: 0.44276616
+          model: rgb
+          r: 0.005064959
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.020366449
+          g: 0.30702633
+          model: rgb
+          r: 0.0010093193
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.19645536
+          g: 0.88637906
+          model: rgb
+          r: 0.9821816
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.0
+          g: 0.72726864
+          model: rgb
+          r: 0.97499067
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.001982313
+          g: 0.57541484
+          model: rgb
+          r: 0.99851435
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.0063434406
+          g: 0.37217224
+          model: rgb
+          r: 0.8420368
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.30555555
+          g: 0.39067727
+          model: rgb
+          r: 0.99999994
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.050013848
+          g: 0.13239357
+          model: rgb
+          r: 0.93469137
+          rgbspace: srgb
+        - a: 1.0
+          b: 2.4065375e-08
+          g: 0.09132584
+          model: rgb
+          r: 0.70822424
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.0060463054
+          g: 0.05010497
+          model: rgb
+          r: 0.50148785
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.6561882
+          g: 0.37219128
+          model: rgb
+          r: 0.93779784
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.48110282
+          g: 0.15909553
+          model: rgb
+          r: 0.79742074
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.36678377
+          g: 0.100654446
+          model: rgb
+          r: 0.59837574
+          rgbspace: srgb
+        - a: 1.0
+          b: 0.2774549
+          g: 0.055334084
+          model: rgb
+          r: 0.39466533
+          rgbspace: srgb
+        documentStylesheet:
+          identifier: '4061725'
+        themeIdentifier: 20_BasicBlack
+      templates:
+      - identifier: '4061049'
+      uuid: 666B202E-F9BB-4CA4-B8B2-C09B05ADD8EC
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060691'
+      messageInfos:
+      - objectReferences:
+        - '4061731'
+        type: 6008
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.TableStylePresetArchive
+      styleNetwork:
+        identifier: '4061731'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061731'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 35
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 34
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 33
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 27
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 25
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 24
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 23
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 32
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 31
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 30
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 29
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 28
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 17
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 16
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 15
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 14
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 13
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 22
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 21
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 20
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 19
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 18
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4060667'
+        - '4060669'
+        - '4060670'
+        - '4060671'
+        - '4060668'
+        - '4060484'
+        - '4060485'
+        - '4060483'
+        - '4060687'
+        - '4060672'
+        - '4060673'
+        - '4060674'
+        - '4060675'
+        - '4060676'
+        - '4060677'
+        - '4060678'
+        - '4060679'
+        - '4060680'
+        - '4060681'
+        - '4060682'
+        - '4060683'
+        - '4060684'
+        - '4060685'
+        - '4060686'
+        - '4060688'
+        - '4060689'
+        - '4060690'
+        type: 6247
+        version:
+        - 2
+        - 4
+        - 0
+      - objectReferences:
+        - '4060667'
+        - '4060669'
+        - '4060670'
+        - '4060671'
+        - '4060668'
+        - '4060484'
+        - '4060485'
+        - '4060483'
+        - '4060687'
+        type: 6247
+        version:
+        - 2
+        - 0
+        - 0
+    objects:
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060668'
+      bodyTextStyle:
+        identifier: '4060485'
+      categoryLevel1Style:
+        identifier: '4060672'
+      categoryLevel1TextStyle:
+        identifier: '4060484'
+      categoryLevel2Style:
+        identifier: '4060673'
+      categoryLevel2TextStyle:
+        identifier: '4060484'
+      categoryLevel3Style:
+        identifier: '4060674'
+      categoryLevel3TextStyle:
+        identifier: '4060484'
+      categoryLevel4Style:
+        identifier: '4060675'
+      categoryLevel4TextStyle:
+        identifier: '4060484'
+      categoryLevel5Style:
+        identifier: '4060676'
+      categoryLevel5TextStyle:
+        identifier: '4060484'
+      footerRowStyle:
+        identifier: '4060671'
+      footerRowTextStyle:
+        identifier: '4060484'
+      headerColumnStyle:
+        identifier: '4060670'
+      headerColumnTextStyle:
+        identifier: '4060484'
+      headerRowStyle:
+        identifier: '4060669'
+      headerRowTextStyle:
+        identifier: '4060484'
+      labelLevel1Style:
+        identifier: '4060677'
+      labelLevel1TextStyle:
+        identifier: '4060682'
+      labelLevel2Style:
+        identifier: '4060678'
+      labelLevel2TextStyle:
+        identifier: '4060683'
+      labelLevel3Style:
+        identifier: '4060679'
+      labelLevel3TextStyle:
+        identifier: '4060684'
+      labelLevel4Style:
+        identifier: '4060680'
+      labelLevel4TextStyle:
+        identifier: '4060685'
+      labelLevel5Style:
+        identifier: '4060681'
+      labelLevel5TextStyle:
+        identifier: '4060686'
+      pivotBodySummaryColumnStyle:
+        identifier: '4060689'
+      pivotBodySummaryRowStyle:
+        identifier: '4060688'
+      pivotHeaderColumnSummaryStyle:
+        identifier: '4060690'
+      presetId: 0
+      tableNameShapeStyle:
+        identifier: '4060687'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060667'
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060668'
+      bodyTextStyle:
+        identifier: '4060485'
+      footerRowStyle:
+        identifier: '4060671'
+      footerRowTextStyle:
+        identifier: '4060484'
+      headerColumnStyle:
+        identifier: '4060670'
+      headerColumnTextStyle:
+        identifier: '4060484'
+      headerRowStyle:
+        identifier: '4060669'
+      headerRowTextStyle:
+        identifier: '4060484'
+      presetId: 0
+      tableNameShapeStyle:
+        identifier: '4060687'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060667'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060716'
+      messageInfos:
+      - objectReferences:
+        - '4061726'
+        type: 6008
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.TableStylePresetArchive
+      styleNetwork:
+        identifier: '4061726'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061726'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 35
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 34
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 33
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 27
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 25
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 24
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 23
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 32
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 31
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 30
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 29
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 28
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 17
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 16
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 15
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 14
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 13
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 22
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 21
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 20
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 19
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 18
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4060692'
+        - '4060694'
+        - '4060695'
+        - '4060696'
+        - '4060693'
+        - '4060484'
+        - '4060485'
+        - '4060483'
+        - '4060712'
+        - '4060697'
+        - '4060698'
+        - '4060699'
+        - '4060700'
+        - '4060701'
+        - '4060702'
+        - '4060703'
+        - '4060704'
+        - '4060705'
+        - '4060706'
+        - '4060707'
+        - '4060708'
+        - '4060709'
+        - '4060710'
+        - '4060711'
+        - '4060713'
+        - '4060714'
+        - '4060715'
+        type: 6247
+        version:
+        - 2
+        - 4
+        - 0
+      - objectReferences:
+        - '4060692'
+        - '4060694'
+        - '4060695'
+        - '4060696'
+        - '4060693'
+        - '4060484'
+        - '4060485'
+        - '4060483'
+        - '4060712'
+        type: 6247
+        version:
+        - 2
+        - 0
+        - 0
+    objects:
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060693'
+      bodyTextStyle:
+        identifier: '4060485'
+      categoryLevel1Style:
+        identifier: '4060697'
+      categoryLevel1TextStyle:
+        identifier: '4060484'
+      categoryLevel2Style:
+        identifier: '4060698'
+      categoryLevel2TextStyle:
+        identifier: '4060484'
+      categoryLevel3Style:
+        identifier: '4060699'
+      categoryLevel3TextStyle:
+        identifier: '4060484'
+      categoryLevel4Style:
+        identifier: '4060700'
+      categoryLevel4TextStyle:
+        identifier: '4060484'
+      categoryLevel5Style:
+        identifier: '4060701'
+      categoryLevel5TextStyle:
+        identifier: '4060484'
+      footerRowStyle:
+        identifier: '4060696'
+      footerRowTextStyle:
+        identifier: '4060485'
+      headerColumnStyle:
+        identifier: '4060695'
+      headerColumnTextStyle:
+        identifier: '4060484'
+      headerRowStyle:
+        identifier: '4060694'
+      headerRowTextStyle:
+        identifier: '4060484'
+      labelLevel1Style:
+        identifier: '4060702'
+      labelLevel1TextStyle:
+        identifier: '4060707'
+      labelLevel2Style:
+        identifier: '4060703'
+      labelLevel2TextStyle:
+        identifier: '4060708'
+      labelLevel3Style:
+        identifier: '4060704'
+      labelLevel3TextStyle:
+        identifier: '4060709'
+      labelLevel4Style:
+        identifier: '4060705'
+      labelLevel4TextStyle:
+        identifier: '4060710'
+      labelLevel5Style:
+        identifier: '4060706'
+      labelLevel5TextStyle:
+        identifier: '4060711'
+      pivotBodySummaryColumnStyle:
+        identifier: '4060714'
+      pivotBodySummaryRowStyle:
+        identifier: '4060713'
+      pivotHeaderColumnSummaryStyle:
+        identifier: '4060715'
+      presetId: 1
+      tableNameShapeStyle:
+        identifier: '4060712'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060692'
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060693'
+      bodyTextStyle:
+        identifier: '4060485'
+      footerRowStyle:
+        identifier: '4060696'
+      footerRowTextStyle:
+        identifier: '4060485'
+      headerColumnStyle:
+        identifier: '4060695'
+      headerColumnTextStyle:
+        identifier: '4060484'
+      headerRowStyle:
+        identifier: '4060694'
+      headerRowTextStyle:
+        identifier: '4060484'
+      presetId: 1
+      tableNameShapeStyle:
+        identifier: '4060712'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060692'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060741'
+      messageInfos:
+      - objectReferences:
+        - '4061727'
+        type: 6008
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.TableStylePresetArchive
+      styleNetwork:
+        identifier: '4061727'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061727'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 35
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 34
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 33
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 27
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 25
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 24
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 23
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 32
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 31
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 30
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 29
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 28
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 17
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 16
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 15
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 14
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 13
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 22
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 21
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 20
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 19
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 18
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4060717'
+        - '4060719'
+        - '4060720'
+        - '4060721'
+        - '4060718'
+        - '4060486'
+        - '4060485'
+        - '4060483'
+        - '4060737'
+        - '4060722'
+        - '4060723'
+        - '4060724'
+        - '4060725'
+        - '4060726'
+        - '4060727'
+        - '4060728'
+        - '4060729'
+        - '4060730'
+        - '4060731'
+        - '4060732'
+        - '4060733'
+        - '4060734'
+        - '4060735'
+        - '4060736'
+        - '4060738'
+        - '4060739'
+        - '4060740'
+        type: 6247
+        version:
+        - 2
+        - 4
+        - 0
+      - objectReferences:
+        - '4060717'
+        - '4060719'
+        - '4060720'
+        - '4060721'
+        - '4060718'
+        - '4060486'
+        - '4060485'
+        - '4060483'
+        - '4060737'
+        type: 6247
+        version:
+        - 2
+        - 0
+        - 0
+    objects:
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060718'
+      bodyTextStyle:
+        identifier: '4060485'
+      categoryLevel1Style:
+        identifier: '4060722'
+      categoryLevel1TextStyle:
+        identifier: '4060486'
+      categoryLevel2Style:
+        identifier: '4060723'
+      categoryLevel2TextStyle:
+        identifier: '4060486'
+      categoryLevel3Style:
+        identifier: '4060724'
+      categoryLevel3TextStyle:
+        identifier: '4060486'
+      categoryLevel4Style:
+        identifier: '4060725'
+      categoryLevel4TextStyle:
+        identifier: '4060486'
+      categoryLevel5Style:
+        identifier: '4060726'
+      categoryLevel5TextStyle:
+        identifier: '4060486'
+      footerRowStyle:
+        identifier: '4060721'
+      footerRowTextStyle:
+        identifier: '4060485'
+      headerColumnStyle:
+        identifier: '4060720'
+      headerColumnTextStyle:
+        identifier: '4060486'
+      headerRowStyle:
+        identifier: '4060719'
+      headerRowTextStyle:
+        identifier: '4060486'
+      labelLevel1Style:
+        identifier: '4060727'
+      labelLevel1TextStyle:
+        identifier: '4060732'
+      labelLevel2Style:
+        identifier: '4060728'
+      labelLevel2TextStyle:
+        identifier: '4060733'
+      labelLevel3Style:
+        identifier: '4060729'
+      labelLevel3TextStyle:
+        identifier: '4060734'
+      labelLevel4Style:
+        identifier: '4060730'
+      labelLevel4TextStyle:
+        identifier: '4060735'
+      labelLevel5Style:
+        identifier: '4060731'
+      labelLevel5TextStyle:
+        identifier: '4060736'
+      pivotBodySummaryColumnStyle:
+        identifier: '4060739'
+      pivotBodySummaryRowStyle:
+        identifier: '4060738'
+      pivotHeaderColumnSummaryStyle:
+        identifier: '4060740'
+      presetId: 2
+      tableNameShapeStyle:
+        identifier: '4060737'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060717'
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060718'
+      bodyTextStyle:
+        identifier: '4060485'
+      footerRowStyle:
+        identifier: '4060721'
+      footerRowTextStyle:
+        identifier: '4060485'
+      headerColumnStyle:
+        identifier: '4060720'
+      headerColumnTextStyle:
+        identifier: '4060486'
+      headerRowStyle:
+        identifier: '4060719'
+      headerRowTextStyle:
+        identifier: '4060486'
+      presetId: 2
+      tableNameShapeStyle:
+        identifier: '4060737'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060717'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060766'
+      messageInfos:
+      - objectReferences:
+        - '4061728'
+        type: 6008
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.TableStylePresetArchive
+      styleNetwork:
+        identifier: '4061728'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061728'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 35
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 34
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 33
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 27
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 25
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 24
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 23
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 32
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 31
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 30
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 29
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 28
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 17
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 16
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 15
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 14
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 13
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 22
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 21
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 20
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 19
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 18
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4060742'
+        - '4060744'
+        - '4060745'
+        - '4060746'
+        - '4060743'
+        - '4060487'
+        - '4060484'
+        - '4060485'
+        - '4060483'
+        - '4060762'
+        - '4060747'
+        - '4060748'
+        - '4060749'
+        - '4060750'
+        - '4060751'
+        - '4060752'
+        - '4060753'
+        - '4060754'
+        - '4060755'
+        - '4060756'
+        - '4060757'
+        - '4060758'
+        - '4060759'
+        - '4060760'
+        - '4060761'
+        - '4060763'
+        - '4060764'
+        - '4060765'
+        type: 6247
+        version:
+        - 2
+        - 4
+        - 0
+      - objectReferences:
+        - '4060742'
+        - '4060744'
+        - '4060745'
+        - '4060746'
+        - '4060743'
+        - '4060487'
+        - '4060484'
+        - '4060485'
+        - '4060483'
+        - '4060762'
+        type: 6247
+        version:
+        - 2
+        - 0
+        - 0
+    objects:
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060743'
+      bodyTextStyle:
+        identifier: '4060485'
+      categoryLevel1Style:
+        identifier: '4060747'
+      categoryLevel1TextStyle:
+        identifier: '4060487'
+      categoryLevel2Style:
+        identifier: '4060748'
+      categoryLevel2TextStyle:
+        identifier: '4060487'
+      categoryLevel3Style:
+        identifier: '4060749'
+      categoryLevel3TextStyle:
+        identifier: '4060487'
+      categoryLevel4Style:
+        identifier: '4060750'
+      categoryLevel4TextStyle:
+        identifier: '4060487'
+      categoryLevel5Style:
+        identifier: '4060751'
+      categoryLevel5TextStyle:
+        identifier: '4060487'
+      footerRowStyle:
+        identifier: '4060746'
+      footerRowTextStyle:
+        identifier: '4060484'
+      headerColumnStyle:
+        identifier: '4060745'
+      headerColumnTextStyle:
+        identifier: '4060487'
+      headerRowStyle:
+        identifier: '4060744'
+      headerRowTextStyle:
+        identifier: '4060487'
+      labelLevel1Style:
+        identifier: '4060752'
+      labelLevel1TextStyle:
+        identifier: '4060757'
+      labelLevel2Style:
+        identifier: '4060753'
+      labelLevel2TextStyle:
+        identifier: '4060758'
+      labelLevel3Style:
+        identifier: '4060754'
+      labelLevel3TextStyle:
+        identifier: '4060759'
+      labelLevel4Style:
+        identifier: '4060755'
+      labelLevel4TextStyle:
+        identifier: '4060760'
+      labelLevel5Style:
+        identifier: '4060756'
+      labelLevel5TextStyle:
+        identifier: '4060761'
+      pivotBodySummaryColumnStyle:
+        identifier: '4060764'
+      pivotBodySummaryRowStyle:
+        identifier: '4060763'
+      pivotHeaderColumnSummaryStyle:
+        identifier: '4060765'
+      presetId: 3
+      tableNameShapeStyle:
+        identifier: '4060762'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060742'
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060743'
+      bodyTextStyle:
+        identifier: '4060485'
+      footerRowStyle:
+        identifier: '4060746'
+      footerRowTextStyle:
+        identifier: '4060484'
+      headerColumnStyle:
+        identifier: '4060745'
+      headerColumnTextStyle:
+        identifier: '4060487'
+      headerRowStyle:
+        identifier: '4060744'
+      headerRowTextStyle:
+        identifier: '4060487'
+      presetId: 3
+      tableNameShapeStyle:
+        identifier: '4060762'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060742'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060791'
+      messageInfos:
+      - objectReferences:
+        - '4061729'
+        type: 6008
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.TableStylePresetArchive
+      styleNetwork:
+        identifier: '4061729'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061729'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 35
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 34
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 33
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 27
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 25
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 24
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 23
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 32
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 31
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 30
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 29
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 28
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 17
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 16
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 15
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 14
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 13
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 22
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 21
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 20
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 19
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 18
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4060767'
+        - '4060769'
+        - '4060770'
+        - '4060771'
+        - '4060768'
+        - '4060484'
+        - '4060485'
+        - '4060483'
+        - '4060787'
+        - '4060772'
+        - '4060773'
+        - '4060774'
+        - '4060775'
+        - '4060776'
+        - '4060777'
+        - '4060778'
+        - '4060779'
+        - '4060780'
+        - '4060781'
+        - '4060782'
+        - '4060783'
+        - '4060784'
+        - '4060785'
+        - '4060786'
+        - '4060788'
+        - '4060789'
+        - '4060790'
+        type: 6247
+        version:
+        - 2
+        - 4
+        - 0
+      - objectReferences:
+        - '4060767'
+        - '4060769'
+        - '4060770'
+        - '4060771'
+        - '4060768'
+        - '4060484'
+        - '4060485'
+        - '4060483'
+        - '4060787'
+        type: 6247
+        version:
+        - 2
+        - 0
+        - 0
+    objects:
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060768'
+      bodyTextStyle:
+        identifier: '4060485'
+      categoryLevel1Style:
+        identifier: '4060772'
+      categoryLevel1TextStyle:
+        identifier: '4060484'
+      categoryLevel2Style:
+        identifier: '4060773'
+      categoryLevel2TextStyle:
+        identifier: '4060484'
+      categoryLevel3Style:
+        identifier: '4060774'
+      categoryLevel3TextStyle:
+        identifier: '4060484'
+      categoryLevel4Style:
+        identifier: '4060775'
+      categoryLevel4TextStyle:
+        identifier: '4060484'
+      categoryLevel5Style:
+        identifier: '4060776'
+      categoryLevel5TextStyle:
+        identifier: '4060484'
+      footerRowStyle:
+        identifier: '4060771'
+      footerRowTextStyle:
+        identifier: '4060484'
+      headerColumnStyle:
+        identifier: '4060770'
+      headerColumnTextStyle:
+        identifier: '4060484'
+      headerRowStyle:
+        identifier: '4060769'
+      headerRowTextStyle:
+        identifier: '4060484'
+      labelLevel1Style:
+        identifier: '4060777'
+      labelLevel1TextStyle:
+        identifier: '4060782'
+      labelLevel2Style:
+        identifier: '4060778'
+      labelLevel2TextStyle:
+        identifier: '4060783'
+      labelLevel3Style:
+        identifier: '4060779'
+      labelLevel3TextStyle:
+        identifier: '4060784'
+      labelLevel4Style:
+        identifier: '4060780'
+      labelLevel4TextStyle:
+        identifier: '4060785'
+      labelLevel5Style:
+        identifier: '4060781'
+      labelLevel5TextStyle:
+        identifier: '4060786'
+      pivotBodySummaryColumnStyle:
+        identifier: '4060789'
+      pivotBodySummaryRowStyle:
+        identifier: '4060788'
+      pivotHeaderColumnSummaryStyle:
+        identifier: '4060790'
+      presetId: 4
+      tableNameShapeStyle:
+        identifier: '4060787'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060767'
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060768'
+      bodyTextStyle:
+        identifier: '4060485'
+      footerRowStyle:
+        identifier: '4060771'
+      footerRowTextStyle:
+        identifier: '4060484'
+      headerColumnStyle:
+        identifier: '4060770'
+      headerColumnTextStyle:
+        identifier: '4060484'
+      headerRowStyle:
+        identifier: '4060769'
+      headerRowTextStyle:
+        identifier: '4060484'
+      presetId: 4
+      tableNameShapeStyle:
+        identifier: '4060787'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060767'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060816'
+      messageInfos:
+      - objectReferences:
+        - '4061730'
+        type: 6008
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: TST.TableStylePresetArchive
+      styleNetwork:
+        identifier: '4061730'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061730'
+      messageInfos:
+      - fieldInfos:
+        - path:
+            path:
+            - 35
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 34
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 33
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 27
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 25
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 24
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 23
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 32
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 31
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 30
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 29
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 28
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 17
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 16
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 15
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 14
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 13
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 22
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 21
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 20
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 19
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 18
+          type: ObjectReference
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4060792'
+        - '4060794'
+        - '4060795'
+        - '4060796'
+        - '4060793'
+        - '4060484'
+        - '4060485'
+        - '4060483'
+        - '4060812'
+        - '4060797'
+        - '4060798'
+        - '4060799'
+        - '4060800'
+        - '4060801'
+        - '4060802'
+        - '4060803'
+        - '4060804'
+        - '4060805'
+        - '4060806'
+        - '4060807'
+        - '4060808'
+        - '4060809'
+        - '4060810'
+        - '4060811'
+        - '4060813'
+        - '4060814'
+        - '4060815'
+        type: 6247
+        version:
+        - 2
+        - 4
+        - 0
+      - objectReferences:
+        - '4060792'
+        - '4060794'
+        - '4060795'
+        - '4060796'
+        - '4060793'
+        - '4060484'
+        - '4060485'
+        - '4060483'
+        - '4060812'
+        type: 6247
+        version:
+        - 2
+        - 0
+        - 0
+    objects:
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060793'
+      bodyTextStyle:
+        identifier: '4060485'
+      categoryLevel1Style:
+        identifier: '4060797'
+      categoryLevel1TextStyle:
+        identifier: '4060484'
+      categoryLevel2Style:
+        identifier: '4060798'
+      categoryLevel2TextStyle:
+        identifier: '4060484'
+      categoryLevel3Style:
+        identifier: '4060799'
+      categoryLevel3TextStyle:
+        identifier: '4060484'
+      categoryLevel4Style:
+        identifier: '4060800'
+      categoryLevel4TextStyle:
+        identifier: '4060484'
+      categoryLevel5Style:
+        identifier: '4060801'
+      categoryLevel5TextStyle:
+        identifier: '4060484'
+      footerRowStyle:
+        identifier: '4060796'
+      footerRowTextStyle:
+        identifier: '4060484'
+      headerColumnStyle:
+        identifier: '4060795'
+      headerColumnTextStyle:
+        identifier: '4060484'
+      headerRowStyle:
+        identifier: '4060794'
+      headerRowTextStyle:
+        identifier: '4060484'
+      labelLevel1Style:
+        identifier: '4060802'
+      labelLevel1TextStyle:
+        identifier: '4060807'
+      labelLevel2Style:
+        identifier: '4060803'
+      labelLevel2TextStyle:
+        identifier: '4060808'
+      labelLevel3Style:
+        identifier: '4060804'
+      labelLevel3TextStyle:
+        identifier: '4060809'
+      labelLevel4Style:
+        identifier: '4060805'
+      labelLevel4TextStyle:
+        identifier: '4060810'
+      labelLevel5Style:
+        identifier: '4060806'
+      labelLevel5TextStyle:
+        identifier: '4060811'
+      pivotBodySummaryColumnStyle:
+        identifier: '4060814'
+      pivotBodySummaryRowStyle:
+        identifier: '4060813'
+      pivotHeaderColumnSummaryStyle:
+        identifier: '4060815'
+      presetId: 5
+      tableNameShapeStyle:
+        identifier: '4060812'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060792'
+    - _pbtype: TST.TableStyleNetworkArchive
+      bodyCellStyle:
+        identifier: '4060793'
+      bodyTextStyle:
+        identifier: '4060485'
+      footerRowStyle:
+        identifier: '4060796'
+      footerRowTextStyle:
+        identifier: '4060484'
+      headerColumnStyle:
+        identifier: '4060795'
+      headerColumnTextStyle:
+        identifier: '4060484'
+      headerRowStyle:
+        identifier: '4060794'
+      headerRowTextStyle:
+        identifier: '4060484'
+      presetId: 5
+      tableNameShapeStyle:
+        identifier: '4060812'
+      tableNameStyle:
+        identifier: '4060483'
+      tableStyle:
+        identifier: '4060792'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060850'
+      messageInfos:
+      - objectReferences:
+        - '4060817'
+        - '4060818'
+        - '4060819'
+        - '4060820'
+        - '4060821'
+        - '4060822'
+        - '4060823'
+        - '4060824'
+        - '4060825'
+        - '4060826'
+        - '4060827'
+        - '4060829'
+        - '4060830'
+        - '4060831'
+        - '4060832'
+        - '4060833'
+        - '4060834'
+        - '4060835'
+        - '4060836'
+        - '4060837'
+        - '4060838'
+        - '4060839'
+        - '4060840'
+        - '4060841'
+        - '4060842'
+        - '4060843'
+        - '4060844'
+        - '4060845'
+        - '4060846'
+        - '4060847'
+        - '4060848'
+        - '4060849'
+        type: 5020
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - '[TSCH.preset_reference_line_styles]':
+        referenceLineStyles:
+        - identifier: '4060849'
+      _pbtype: TSCH.ChartStylePreset
+      categoryAxisStyles:
+      - identifier: '4060821'
+      chartStyle:
+        identifier: '4060817'
+      legendStyle:
+        identifier: '4060818'
+      paragraphStyles:
+      - identifier: '4060829'
+      - identifier: '4060830'
+      - identifier: '4060831'
+      - identifier: '4060832'
+      - identifier: '4060833'
+      - identifier: '4060834'
+      - identifier: '4060835'
+      - identifier: '4060836'
+      - identifier: '4060837'
+      - identifier: '4060838'
+      - identifier: '4060839'
+      - identifier: '4060840'
+      - identifier: '4060841'
+      - identifier: '4060842'
+      - identifier: '4060843'
+      - identifier: '4060844'
+      - identifier: '4060845'
+      - identifier: '4060846'
+      - identifier: '4060847'
+      - identifier: '4060848'
+      seriesStyles:
+      - identifier: '4060822'
+      - identifier: '4060823'
+      - identifier: '4060824'
+      - identifier: '4060825'
+      - identifier: '4060826'
+      - identifier: '4060827'
+      uuid: qMGPVNHjQ7i4TC/J8qXbTQ==
+      valueAxisStyles:
+      - identifier: '4060819'
+      - identifier: '4060820'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060884'
+      messageInfos:
+      - objectReferences:
+        - '4060851'
+        - '4060852'
+        - '4060853'
+        - '4060854'
+        - '4060855'
+        - '4060856'
+        - '4060857'
+        - '4060858'
+        - '4060859'
+        - '4060860'
+        - '4060861'
+        - '4060863'
+        - '4060864'
+        - '4060865'
+        - '4060866'
+        - '4060867'
+        - '4060868'
+        - '4060869'
+        - '4060870'
+        - '4060871'
+        - '4060872'
+        - '4060873'
+        - '4060874'
+        - '4060875'
+        - '4060876'
+        - '4060877'
+        - '4060878'
+        - '4060879'
+        - '4060880'
+        - '4060881'
+        - '4060882'
+        - '4060883'
+        type: 5020
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - '[TSCH.preset_reference_line_styles]':
+        referenceLineStyles:
+        - identifier: '4060883'
+      _pbtype: TSCH.ChartStylePreset
+      categoryAxisStyles:
+      - identifier: '4060855'
+      chartStyle:
+        identifier: '4060851'
+      legendStyle:
+        identifier: '4060852'
+      paragraphStyles:
+      - identifier: '4060863'
+      - identifier: '4060864'
+      - identifier: '4060865'
+      - identifier: '4060866'
+      - identifier: '4060867'
+      - identifier: '4060868'
+      - identifier: '4060869'
+      - identifier: '4060870'
+      - identifier: '4060871'
+      - identifier: '4060872'
+      - identifier: '4060873'
+      - identifier: '4060874'
+      - identifier: '4060875'
+      - identifier: '4060876'
+      - identifier: '4060877'
+      - identifier: '4060878'
+      - identifier: '4060879'
+      - identifier: '4060880'
+      - identifier: '4060881'
+      - identifier: '4060882'
+      seriesStyles:
+      - identifier: '4060856'
+      - identifier: '4060857'
+      - identifier: '4060858'
+      - identifier: '4060859'
+      - identifier: '4060860'
+      - identifier: '4060861'
+      uuid: 4+TgV/nSTyarVYKv/z/QNA==
+      valueAxisStyles:
+      - identifier: '4060853'
+      - identifier: '4060854'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060918'
+      messageInfos:
+      - objectReferences:
+        - '4060885'
+        - '4060886'
+        - '4060887'
+        - '4060888'
+        - '4060889'
+        - '4060890'
+        - '4060891'
+        - '4060892'
+        - '4060893'
+        - '4060894'
+        - '4060895'
+        - '4060897'
+        - '4060898'
+        - '4060899'
+        - '4060900'
+        - '4060901'
+        - '4060902'
+        - '4060903'
+        - '4060904'
+        - '4060905'
+        - '4060906'
+        - '4060907'
+        - '4060908'
+        - '4060909'
+        - '4060910'
+        - '4060911'
+        - '4060912'
+        - '4060913'
+        - '4060914'
+        - '4060915'
+        - '4060916'
+        - '4060917'
+        type: 5020
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - '[TSCH.preset_reference_line_styles]':
+        referenceLineStyles:
+        - identifier: '4060917'
+      _pbtype: TSCH.ChartStylePreset
+      categoryAxisStyles:
+      - identifier: '4060889'
+      chartStyle:
+        identifier: '4060885'
+      legendStyle:
+        identifier: '4060886'
+      paragraphStyles:
+      - identifier: '4060897'
+      - identifier: '4060898'
+      - identifier: '4060899'
+      - identifier: '4060900'
+      - identifier: '4060901'
+      - identifier: '4060902'
+      - identifier: '4060903'
+      - identifier: '4060904'
+      - identifier: '4060905'
+      - identifier: '4060906'
+      - identifier: '4060907'
+      - identifier: '4060908'
+      - identifier: '4060909'
+      - identifier: '4060910'
+      - identifier: '4060911'
+      - identifier: '4060912'
+      - identifier: '4060913'
+      - identifier: '4060914'
+      - identifier: '4060915'
+      - identifier: '4060916'
+      seriesStyles:
+      - identifier: '4060890'
+      - identifier: '4060891'
+      - identifier: '4060892'
+      - identifier: '4060893'
+      - identifier: '4060894'
+      - identifier: '4060895'
+      uuid: 3oCabPQETOKPyNP75kJUhQ==
+      valueAxisStyles:
+      - identifier: '4060887'
+      - identifier: '4060888'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060952'
+      messageInfos:
+      - objectReferences:
+        - '4060919'
+        - '4060920'
+        - '4060921'
+        - '4060922'
+        - '4060923'
+        - '4060924'
+        - '4060925'
+        - '4060926'
+        - '4060927'
+        - '4060928'
+        - '4060929'
+        - '4060931'
+        - '4060932'
+        - '4060933'
+        - '4060934'
+        - '4060935'
+        - '4060936'
+        - '4060937'
+        - '4060938'
+        - '4060939'
+        - '4060940'
+        - '4060941'
+        - '4060942'
+        - '4060943'
+        - '4060944'
+        - '4060945'
+        - '4060946'
+        - '4060947'
+        - '4060948'
+        - '4060949'
+        - '4060950'
+        - '4060951'
+        type: 5020
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - '[TSCH.preset_reference_line_styles]':
+        referenceLineStyles:
+        - identifier: '4060951'
+      _pbtype: TSCH.ChartStylePreset
+      categoryAxisStyles:
+      - identifier: '4060923'
+      chartStyle:
+        identifier: '4060919'
+      legendStyle:
+        identifier: '4060920'
+      paragraphStyles:
+      - identifier: '4060931'
+      - identifier: '4060932'
+      - identifier: '4060933'
+      - identifier: '4060934'
+      - identifier: '4060935'
+      - identifier: '4060936'
+      - identifier: '4060937'
+      - identifier: '4060938'
+      - identifier: '4060939'
+      - identifier: '4060940'
+      - identifier: '4060941'
+      - identifier: '4060942'
+      - identifier: '4060943'
+      - identifier: '4060944'
+      - identifier: '4060945'
+      - identifier: '4060946'
+      - identifier: '4060947'
+      - identifier: '4060948'
+      - identifier: '4060949'
+      - identifier: '4060950'
+      seriesStyles:
+      - identifier: '4060924'
+      - identifier: '4060925'
+      - identifier: '4060926'
+      - identifier: '4060927'
+      - identifier: '4060928'
+      - identifier: '4060929'
+      uuid: 8ogNNioCQ/OV09fVdFYlMw==
+      valueAxisStyles:
+      - identifier: '4060921'
+      - identifier: '4060922'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060986'
+      messageInfos:
+      - objectReferences:
+        - '4060953'
+        - '4060954'
+        - '4060955'
+        - '4060956'
+        - '4060957'
+        - '4060958'
+        - '4060959'
+        - '4060960'
+        - '4060961'
+        - '4060962'
+        - '4060963'
+        - '4060965'
+        - '4060966'
+        - '4060967'
+        - '4060968'
+        - '4060969'
+        - '4060970'
+        - '4060971'
+        - '4060972'
+        - '4060973'
+        - '4060974'
+        - '4060975'
+        - '4060976'
+        - '4060977'
+        - '4060978'
+        - '4060979'
+        - '4060980'
+        - '4060981'
+        - '4060982'
+        - '4060983'
+        - '4060984'
+        - '4060985'
+        type: 5020
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - '[TSCH.preset_reference_line_styles]':
+        referenceLineStyles:
+        - identifier: '4060985'
+      _pbtype: TSCH.ChartStylePreset
+      categoryAxisStyles:
+      - identifier: '4060957'
+      chartStyle:
+        identifier: '4060953'
+      legendStyle:
+        identifier: '4060954'
+      paragraphStyles:
+      - identifier: '4060965'
+      - identifier: '4060966'
+      - identifier: '4060967'
+      - identifier: '4060968'
+      - identifier: '4060969'
+      - identifier: '4060970'
+      - identifier: '4060971'
+      - identifier: '4060972'
+      - identifier: '4060973'
+      - identifier: '4060974'
+      - identifier: '4060975'
+      - identifier: '4060976'
+      - identifier: '4060977'
+      - identifier: '4060978'
+      - identifier: '4060979'
+      - identifier: '4060980'
+      - identifier: '4060981'
+      - identifier: '4060982'
+      - identifier: '4060983'
+      - identifier: '4060984'
+      seriesStyles:
+      - identifier: '4060958'
+      - identifier: '4060959'
+      - identifier: '4060960'
+      - identifier: '4060961'
+      - identifier: '4060962'
+      - identifier: '4060963'
+      uuid: 2yVrfhDwSuSHogT1X5iefw==
+      valueAxisStyles:
+      - identifier: '4060955'
+      - identifier: '4060956'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061020'
+      messageInfos:
+      - objectReferences:
+        - '4060987'
+        - '4060988'
+        - '4060989'
+        - '4060990'
+        - '4060991'
+        - '4060992'
+        - '4060993'
+        - '4060994'
+        - '4060995'
+        - '4060996'
+        - '4060997'
+        - '4060999'
+        - '4061000'
+        - '4061001'
+        - '4061002'
+        - '4061003'
+        - '4061004'
+        - '4061005'
+        - '4061006'
+        - '4061007'
+        - '4061008'
+        - '4061009'
+        - '4061010'
+        - '4061011'
+        - '4061012'
+        - '4061013'
+        - '4061014'
+        - '4061015'
+        - '4061016'
+        - '4061017'
+        - '4061018'
+        - '4061019'
+        type: 5020
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - '[TSCH.preset_reference_line_styles]':
+        referenceLineStyles:
+        - identifier: '4061019'
+      _pbtype: TSCH.ChartStylePreset
+      categoryAxisStyles:
+      - identifier: '4060991'
+      chartStyle:
+        identifier: '4060987'
+      legendStyle:
+        identifier: '4060988'
+      paragraphStyles:
+      - identifier: '4060999'
+      - identifier: '4061000'
+      - identifier: '4061001'
+      - identifier: '4061002'
+      - identifier: '4061003'
+      - identifier: '4061004'
+      - identifier: '4061005'
+      - identifier: '4061006'
+      - identifier: '4061007'
+      - identifier: '4061008'
+      - identifier: '4061009'
+      - identifier: '4061010'
+      - identifier: '4061011'
+      - identifier: '4061012'
+      - identifier: '4061013'
+      - identifier: '4061014'
+      - identifier: '4061015'
+      - identifier: '4061016'
+      - identifier: '4061017'
+      - identifier: '4061018'
+      seriesStyles:
+      - identifier: '4060992'
+      - identifier: '4060993'
+      - identifier: '4060994'
+      - identifier: '4060995'
+      - identifier: '4060996'
+      - identifier: '4060997'
+      uuid: z6ZADoYOQmm3bax+ztke6g==
+      valueAxisStyles:
+      - identifier: '4060989'
+      - identifier: '4060990'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4061049'
+      messageInfos:
+      - dataReferences:
+        - '8052'
+        fieldInfos:
+        - path:
+            path:
+            - 27
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        - path:
+            path:
+            - 26
+          unknownFieldRule: IgnoreAndPreserveUntilModified
+        objectReferences:
+        - '4061050'
+        type: 4
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.SlideNodeArchive
+      backgroundIsNoFillOrColorFillWithAlpha: false
+      buildEventCountCacheVersion: 4294967295
+      depth: 1
+      hasBuilds: false
+      hasExplicitBuildsCacheVersion: 4294967295
+      hasNote: false
+      hasTransition: false
+      isSkipped: false
+      isSlideNumberVisible: false
+      slide:
+        identifier: '4061050'
+      templateSlideId:
+        lower: '13136961236261578088'
+        upper: '11957512973722139788'
+      thumbnailSizes:
+      - height: 200.0
+        width: 356.0
+      thumbnails:
+      - identifier: '8052'
+      thumbnailsAreDirty: false
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060452'
+      messageInfos:
+      - objectReferences:
+        - '4060453'
+        type: 185
+        version:
+        - 11
+        - 2
+        - 4
+    objects:
+    - _pbtype: KN.LiveVideoSourceCollection
+      defaultSource:
+        identifier: '4060453'
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060453'
+      messageInfos:
+      - type: 184
+        version:
+        - 11
+        - 2
+        - 4
+    objects:
+    - _pbtype: KN.LiveVideoSource
+      collaborationCommandUsageState:
+        hasMultipleCollaborationCommandUsageTokens: false
+      isDefaultSource: true
+      name: Default Camera
+      symbolImageIdentifier: 0
+      symbolTintColorIdentifier: 0
+  - header:
+      _pbtype: TSP.ArchiveInfo
+      identifier: '4060458'
+      messageInfos:
+      - type: 21
+        version:
+        - 1
+        - 0
+        - 5
+    objects:
+    - _pbtype: KN.Soundtrack
+      mode: kKNSoundtrackModePlayOnce
+      volume: 1.0
