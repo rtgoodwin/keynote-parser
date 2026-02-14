@@ -89,3 +89,34 @@ Template usage confirms style consumption from this stylesheet:
   - `ShowArchive.theme` and `ShowArchive.stylesheet`
   - `ThemeArchive.super.documentStylesheet`
   - intra-stylesheet parent/child style references and theme preset references.
+
+## 5) bodyListStyles / bodyParagraphStyles Structure (External Analysis)
+
+Third-party analysis of `TITLE_ONLY_SINGLE_SLIDE.key` revealed:
+
+### Key Finding: Repeated Arrays Point to Same Root
+
+```
+TemplateSlide-4061050.iwa:
+  bodyListStyles[0..4]      → ALL point to 4060459
+  bodyParagraphStyles[0..4] → ALL point to 4060466
+```
+
+The per-level arrays don't contain different style objects per level.
+Instead, **all levels reference the same root style map**.
+
+### Root Style Maps Contain Identifier Dictionaries
+
+Object `4060459` (list styles root) contains mappings like:
+- `text-1-liststyle-Bullet` → style reference
+- `text-1-liststyle-Numbered` → style reference  
+- `text-2-liststyle-Image` → style reference
+
+Level differentiation happens **inside** the style tree via these identifiers,
+not by changing which root object the array points to.
+
+### Implication for Tools
+
+Our `add_text_box.py` works because we only need to reference ONE paragraph style
+and ONE list style. The level-specific rendering is handled internally by Keynote
+via the identifier lookup in the root style maps.
