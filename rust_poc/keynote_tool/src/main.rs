@@ -1526,16 +1526,118 @@ fn run_text_find_replace(args: &TextFindReplaceArgs) -> Result<()> {
 }
 
 fn run_text_export(args: &TextExportArgs) -> Result<()> {
-    let mut tool_args = vec![
-        args.unpacked_dir.display().to_string(),
-        "--format".to_string(),
-        args.format.clone(),
-    ];
-    if let Some(output) = &args.output {
-        tool_args.push("--output".to_string());
-        tool_args.push(output.display().to_string());
+    let records = native_export_text(&args.unpacked_dir)?;
+    
+    if args.format == "csv" {
+        let output = if let Some(path) = &args.output {
+            let mut f = File::create(path)?;
+            writeln!(f, "id,slide,text")?;
+            for rec in &records {
+                // Escape CSV fields
+                let text_escaped = rec.text.replace('"', "\"\"");
+                writeln!(f, "{},{},\"{}\"", rec.id, rec.slide, text_escaped)?;
+            }
+            return Ok(());
+        } else {
+            println!("id,slide,text");
+            for rec in &records {
+                let text_escaped = rec.text.replace('"', "\"\"");
+                println!("{},{},\"{}\"", rec.id, rec.slide, text_escaped);
+            }
+            return Ok(());
+        };
     }
-    run_python_tool("export_text.py", &tool_args)
+    
+    // JSON format (default)
+    let json = serde_json::to_string_pretty(&records)?;
+    if let Some(path) = &args.output {
+        std::fs::write(path, &json)?;
+    } else {
+        println!("{}", json);
+    }
+    Ok(())
+}
+
+#[derive(Debug, Serialize)]
+struct TextRecord {
+    id: String,
+    slide: String,
+    text: String,
+}
+
+fn native_export_text(unpacked_dir: &Path) -> Result<Vec<TextRecord>> {
+    let index_dir = unpacked_dir.join("Index");
+    if !index_dir.exists() {
+        bail!("Missing Index directory: {}", index_dir.display());
+    }
+    
+    let mut records: Vec<TextRecord> = Vec::new();
+    
+    for entry in std::fs::read_dir(&index_dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
+            continue;
+        }
+        
+        let content = std::fs::read_to_string(&path)?;
+        let data: Value = serde_yaml::from_str(&content).unwrap_or(Value::Null);
+        
+        // Infer slide label from filename
+        let filename = path.file_name().unwrap_or_default().to_string_lossy();
+        let slide_label = if filename.ends_with(".iwa.yaml") {
+            filename.trim_end_matches(".iwa.yaml").to_string()
+        } else if filename.ends_with(".yaml") {
+            filename.trim_end_matches(".yaml").to_string()
+        } else {
+            filename.to_string()
+        };
+        
+        if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
+            for chunk in chunks {
+                if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                    for archive in archives {
+                        let archive_id = archive.get("header")
+                            .and_then(|h| h.get("identifier"))
+                            .map(|i| match i {
+                                Value::Number(n) => n.to_string(),
+                                Value::String(s) => s.clone(),
+                                _ => String::new(),
+                            })
+                            .unwrap_or_default();
+                        
+                        if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                            for obj in objects {
+                                if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("TSWP.StorageArchive") {
+                                    continue;
+                                }
+                                
+                                // Flatten text field
+                                let text = if let Some(text_arr) = obj.get("text").and_then(|t| t.as_sequence()) {
+                                    text_arr.iter()
+                                        .filter_map(|t| t.as_str())
+                                        .collect::<Vec<_>>()
+                                        .join("\n")
+                                } else {
+                                    String::new()
+                                };
+                                
+                                if !text.is_empty() {
+                                    records.push(TextRecord {
+                                        id: archive_id.clone(),
+                                        slide: slide_label.clone(),
+                                        text,
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    Ok(records)
 }
 
 fn run_image_add(args: &ImageAddArgs) -> Result<()> {
