@@ -1,14 +1,18 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use anyhow::{Context, Result, bail};
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use lzfse_rust::decode_bytes as lzfse_decode_bytes;
 use prost::Message;
+use serde::{Deserialize, Serialize};
+use serde_yaml::Value;
 use snap::raw::Decoder;
+use tempfile::TempDir;
 use walkdir::WalkDir;
 use zip::CompressionMethod;
 use zip::ZipArchive;
@@ -25,35 +29,356 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
+    /// Package-level operations (.key/.iwa I/O).
+    Pkg {
+        #[command(subcommand)]
+        command: PkgCommand,
+    },
+    /// Deck DSL operations.
+    Deck {
+        #[command(subcommand)]
+        command: DeckCommand,
+    },
+    /// Shape operations on unpacked decks.
+    Shape {
+        #[command(subcommand)]
+        command: ShapeCommand,
+    },
+    /// Text operations on unpacked decks.
+    Text {
+        #[command(subcommand)]
+        command: TextCommand,
+    },
+    /// Image operations on unpacked decks.
+    Image {
+        #[command(subcommand)]
+        command: ImageCommand,
+    },
+    /// Generic object operations on unpacked decks.
+    Object {
+        #[command(subcommand)]
+        command: ObjectCommand,
+    },
+    /// Slide-level inspection operations.
+    Slide {
+        #[command(subcommand)]
+        command: SlideCommand,
+    },
+
+    // Compatibility aliases (kept for existing scripts/workflows).
+    #[command(name = "inspect", hide = true)]
+    InspectCompat(PkgInspectArgs),
+    #[command(name = "ls", hide = true)]
+    LsCompat(PkgLsArgs),
+    #[command(name = "unpack", hide = true)]
+    UnpackCompat(PkgUnpackArgs),
+    #[command(name = "pack", hide = true)]
+    PackCompat(PkgPackArgs),
+    #[command(name = "apply", hide = true)]
+    ApplyCompat(DeckApplyArgs),
+    #[command(name = "export", hide = true)]
+    ExportCompat(DeckExportArgs),
+    #[command(name = "validate", hide = true)]
+    ValidateCompat(DeckValidateArgs),
+}
+
+#[derive(Subcommand, Debug)]
+enum PkgCommand {
     /// Inspect .key/.iwa and report low-level IWA structure stats.
-    Inspect {
-        /// Input .key bundle, raw .iwa file, or directory containing .iwa files.
-        input: PathBuf,
-        /// Include per-file message type histogram.
-        #[arg(short, long, default_value_t = false)]
-        verbose: bool,
-    },
+    Inspect(PkgInspectArgs),
     /// List files inside a .key bundle.
-    Ls {
-        /// Input .key file.
-        input: PathBuf,
-    },
+    Ls(PkgLsArgs),
     /// Unpack .key bundle into a directory.
-    Unpack {
-        /// Input .key file.
-        input: PathBuf,
-        /// Output directory (default: input without .key extension).
-        #[arg(short, long)]
-        output: Option<PathBuf>,
-    },
+    Unpack(PkgUnpackArgs),
     /// Pack a directory back into a .key bundle.
-    Pack {
-        /// Input directory.
-        input: PathBuf,
-        /// Output .key file path.
-        #[arg(short, long)]
-        output: PathBuf,
-    },
+    Pack(PkgPackArgs),
+}
+
+#[derive(Subcommand, Debug)]
+enum DeckCommand {
+    /// Apply high-level deck spec (YAML/JSON) to a template .key file.
+    Apply(DeckApplyArgs),
+    /// Export a .key file to high-level deck spec (YAML/JSON).
+    Export(DeckExportArgs),
+    /// Validate deck spec schema/rules without applying.
+    Validate(DeckValidateArgs),
+}
+
+#[derive(Subcommand, Debug)]
+enum ShapeCommand {
+    /// Add shape object to first slide in unpacked deck.
+    Add(ShapeAddArgs),
+}
+
+#[derive(Subcommand, Debug)]
+enum TextCommand {
+    /// Add text box to first slide in unpacked deck.
+    Add(TextAddArgs),
+    /// Find and replace text across StorageArchives.
+    FindReplace(TextFindReplaceArgs),
+    /// Export text content from StorageArchives.
+    Export(TextExportArgs),
+}
+
+#[derive(Subcommand, Debug)]
+enum ImageCommand {
+    /// Add image object to first slide in unpacked deck.
+    Add(ImageAddArgs),
+}
+
+#[derive(Subcommand, Debug)]
+enum ObjectCommand {
+    /// Output drawable bounds on a slide.
+    Bounds(ObjectBoundsArgs),
+    /// Delete object by archive ID.
+    Delete(ObjectDeleteArgs),
+    /// Move object by absolute or relative coordinates.
+    Move(ObjectMoveArgs),
+    /// Resize object by size or scale.
+    Resize(ObjectResizeArgs),
+    /// Reorder objects in z-order.
+    Reorder(ObjectReorderArgs),
+}
+
+#[derive(Subcommand, Debug)]
+enum SlideCommand {
+    /// Inspect unpacked slide contents.
+    Inspect(SlideInspectArgs),
+}
+
+#[derive(Args, Debug, Clone)]
+struct PkgInspectArgs {
+    /// Input .key bundle, raw .iwa file, or directory containing .iwa files.
+    input: PathBuf,
+    /// Include per-file message type histogram.
+    #[arg(short, long, default_value_t = false)]
+    verbose: bool,
+}
+
+#[derive(Args, Debug, Clone)]
+struct PkgLsArgs {
+    /// Input .key file.
+    input: PathBuf,
+}
+
+#[derive(Args, Debug, Clone)]
+struct PkgUnpackArgs {
+    /// Input .key file.
+    input: PathBuf,
+    /// Output directory (default: input without .key extension).
+    #[arg(short, long)]
+    output: Option<PathBuf>,
+}
+
+#[derive(Args, Debug, Clone)]
+struct PkgPackArgs {
+    /// Input directory.
+    input: PathBuf,
+    /// Output .key file path.
+    #[arg(short, long)]
+    output: PathBuf,
+}
+
+#[derive(Args, Debug, Clone)]
+struct DeckApplyArgs {
+    /// Path to deck spec (deck.yaml/deck.json).
+    spec: PathBuf,
+    /// Output .key file path.
+    #[arg(short, long)]
+    output: PathBuf,
+}
+
+#[derive(Args, Debug, Clone)]
+struct DeckExportArgs {
+    /// Input .key file.
+    input: PathBuf,
+    /// Output deck spec path (.yaml/.yml/.json).
+    #[arg(short, long)]
+    output: PathBuf,
+}
+
+#[derive(Args, Debug, Clone)]
+struct DeckValidateArgs {
+    /// Path to deck spec (deck.yaml/deck.json).
+    spec: PathBuf,
+}
+
+#[derive(Args, Debug, Clone)]
+struct ShapeAddArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(long = "type", default_value = "rect")]
+    shape_type: String,
+    #[arg(long, default_value_t = 100.0)]
+    x: f64,
+    #[arg(long, default_value_t = 100.0)]
+    y: f64,
+    #[arg(long, short = 'w', default_value_t = 200.0)]
+    width: f64,
+    #[arg(long, short = 'H', default_value_t = 100.0)]
+    height: f64,
+    #[arg(long)]
+    x2: Option<f64>,
+    #[arg(long)]
+    y2: Option<f64>,
+    #[arg(long, short = 'r', default_value_t = 20.0)]
+    radius: f64,
+    #[arg(long, short = 'c', default_value = "blue")]
+    color: String,
+    #[arg(long)]
+    gradient: Option<String>,
+    #[arg(long = "gradient-type", default_value = "linear")]
+    gradient_type: String,
+    #[arg(long = "gradient-angle", default_value_t = 0.0)]
+    gradient_angle: f64,
+    #[arg(long = "stroke-width", default_value_t = 0.0)]
+    stroke_width: f64,
+    #[arg(long = "stroke-color", default_value = "black")]
+    stroke_color: String,
+    #[arg(long, default_value_t = 1.0)]
+    opacity: f64,
+    #[arg(long, default_value_t = 0.0)]
+    angle: f64,
+}
+
+#[derive(Args, Debug, Clone)]
+struct TextAddArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(long)]
+    text: Option<String>,
+    #[arg(long, default_value_t = 200.0)]
+    x: f64,
+    #[arg(long, default_value_t = 300.0)]
+    y: f64,
+    #[arg(long, default_value_t = 400.0)]
+    width: f64,
+    #[arg(long, default_value_t = 100.0)]
+    height: f64,
+    #[arg(long, default_value = "body")]
+    style: String,
+    #[arg(long, default_value_t = 1.0)]
+    opacity: f64,
+    #[arg(long, default_value_t = 0.0)]
+    angle: f64,
+    #[arg(long = "list-styles", default_value_t = false)]
+    list_styles: bool,
+}
+
+#[derive(Args, Debug, Clone)]
+struct TextFindReplaceArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(long)]
+    find: String,
+    #[arg(long)]
+    replace: String,
+    #[arg(long)]
+    slide: Option<String>,
+}
+
+#[derive(Args, Debug, Clone)]
+struct TextExportArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(long, default_value = "json", value_parser = ["json", "csv"])]
+    format: String,
+    #[arg(long)]
+    output: Option<PathBuf>,
+}
+
+#[derive(Args, Debug, Clone)]
+struct ImageAddArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(long)]
+    image: PathBuf,
+    #[arg(long, default_value_t = 200.0)]
+    x: f64,
+    #[arg(long, default_value_t = 200.0)]
+    y: f64,
+    #[arg(long)]
+    width: Option<f64>,
+    #[arg(long)]
+    height: Option<f64>,
+    #[arg(long, default_value_t = 1.0)]
+    opacity: f64,
+    #[arg(long, default_value_t = 0.0)]
+    angle: f64,
+}
+
+#[derive(Args, Debug, Clone)]
+struct ObjectBoundsArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(long)]
+    slide: Option<String>,
+    #[arg(long)]
+    output: Option<PathBuf>,
+}
+
+#[derive(Args, Debug, Clone)]
+struct ObjectDeleteArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(long = "id")]
+    object_id: String,
+}
+
+#[derive(Args, Debug, Clone)]
+struct ObjectMoveArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(long = "id")]
+    object_id: String,
+    #[arg(long)]
+    x: Option<f64>,
+    #[arg(long)]
+    y: Option<f64>,
+    #[arg(long)]
+    dx: Option<f64>,
+    #[arg(long)]
+    dy: Option<f64>,
+}
+
+#[derive(Args, Debug, Clone)]
+struct ObjectResizeArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(long = "id")]
+    object_id: String,
+    #[arg(long, short = 'w')]
+    width: Option<f64>,
+    #[arg(long, short = 'H')]
+    height: Option<f64>,
+    #[arg(long, short = 's')]
+    scale: Option<f64>,
+}
+
+#[derive(Args, Debug, Clone)]
+struct ObjectReorderArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(long = "list", short = 'l', default_value_t = false)]
+    list: bool,
+    #[arg(long = "id")]
+    object_id: Option<String>,
+    #[arg(long = "to-front", default_value_t = false)]
+    to_front: bool,
+    #[arg(long = "to-back", default_value_t = false)]
+    to_back: bool,
+    #[arg(long = "index")]
+    index: Option<i32>,
+    #[arg(long = "swap", num_args = 2, value_names = ["ID1", "ID2"])]
+    swap: Option<Vec<String>>,
+}
+
+#[derive(Args, Debug, Clone)]
+struct SlideInspectArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    #[arg(short = 'v', long, default_value_t = false)]
+    verbose: bool,
 }
 
 #[derive(Clone, PartialEq, Message)]
@@ -84,6 +409,108 @@ struct IwaStats {
     archive_count: usize,
     message_count: usize,
     message_types: BTreeMap<u32, usize>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct DeckSpec {
+    template: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    slides: Vec<SlideSpec>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, Default)]
+struct SlideSpec {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+    #[serde(default)]
+    objects: Vec<ObjectSpec>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+enum ObjectSpec {
+    Shape(ShapeObject),
+    Text(TextObject),
+    Image(ImageObject),
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct ShapeObject {
+    #[serde(
+        default = "default_shape_kind",
+        skip_serializing_if = "is_default_shape_kind"
+    )]
+    shape: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    fill: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    stroke: Option<StrokeSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    opacity: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    angle: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gradient: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gradient_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    gradient_angle: Option<f64>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct StrokeSpec {
+    width: f64,
+    color: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct TextObject {
+    content: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    style: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    x: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    y: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    width: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    height: Option<f64>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct ImageObject {
+    path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    x: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    y: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    width: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    height: Option<f64>,
+}
+
+#[derive(Debug)]
+struct ShapeRecord {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    angle: Option<f64>,
+    style_id: Option<String>,
+}
+
+fn default_shape_kind() -> String {
+    "rect".to_string()
+}
+
+fn is_default_shape_kind(value: &String) -> bool {
+    value == "rect"
 }
 
 fn read_varint_u64(buf: &[u8], offset: usize) -> Result<(u64, usize)> {
@@ -318,10 +745,10 @@ fn pack_directory(input: &Path, output: &Path) -> Result<()> {
     if !input.is_dir() {
         bail!("pack input must be a directory: {}", input.display());
     }
-    if let Some(parent) = output.parent() {
-        if !parent.as_os_str().is_empty() {
-            fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;
-        }
+    if let Some(parent) = output.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;
     }
 
     let file = File::create(output).with_context(|| format!("create {}", output.display()))?;
@@ -432,50 +859,948 @@ fn accumulate(total: &mut IwaStats, stats: &IwaStats) {
     }
 }
 
+fn run_command(mut command: Command, label: &str) -> Result<()> {
+    let output = command
+        .output()
+        .with_context(|| format!("failed to spawn command for {}", label))?;
+    if !output.status.success() {
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        bail!(
+            "command failed for {} (status: {}):\nstdout:\n{}\nstderr:\n{}",
+            label,
+            output
+                .status
+                .code()
+                .map(|c| c.to_string())
+                .unwrap_or_else(|| "signal".to_string()),
+            stdout,
+            stderr
+        );
+    }
+    Ok(())
+}
+
+fn load_deck_spec(path: &Path) -> Result<DeckSpec> {
+    let raw = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+    if path
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+    {
+        return serde_json::from_str(&raw)
+            .with_context(|| format!("parse JSON spec {}", path.display()));
+    }
+
+    match serde_yaml::from_str::<DeckSpec>(&raw) {
+        Ok(spec) => Ok(spec),
+        Err(yaml_err) => match serde_json::from_str::<DeckSpec>(&raw) {
+            Ok(spec) => Ok(spec),
+            Err(json_err) => bail!(
+                "failed to parse spec {} as YAML ({}) or JSON ({})",
+                path.display(),
+                yaml_err,
+                json_err
+            ),
+        },
+    }
+}
+
+fn write_deck_spec(path: &Path, spec: &DeckSpec) -> Result<()> {
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;
+    }
+
+    let serialized = if path
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+    {
+        serde_json::to_string_pretty(spec).context("serialize deck spec as JSON")?
+    } else {
+        serde_yaml::to_string(spec).context("serialize deck spec as YAML")?
+    };
+
+    fs::write(path, serialized).with_context(|| format!("write {}", path.display()))?;
+    Ok(())
+}
+
+fn validate_deck_spec(spec: &DeckSpec) -> Result<()> {
+    if spec.template.trim().is_empty() {
+        bail!("deck spec requires a non-empty template path");
+    }
+
+    let valid_shapes = [
+        "rect",
+        "rectangle",
+        "oval",
+        "ellipse",
+        "circle",
+        "line",
+        "roundrect",
+        "roundedrect",
+        "triangle",
+        "star",
+        "arrow",
+    ];
+
+    for (slide_idx, slide) in spec.slides.iter().enumerate() {
+        for (obj_idx, obj) in slide.objects.iter().enumerate() {
+            match obj {
+                ObjectSpec::Shape(shape) => {
+                    let shape_name = shape.shape.to_lowercase();
+                    if !valid_shapes.contains(&shape_name.as_str()) {
+                        bail!(
+                            "slide {} object {}: unsupported shape '{}'",
+                            slide_idx,
+                            obj_idx,
+                            shape.shape
+                        );
+                    }
+                    if shape.width <= 0.0 || shape.height <= 0.0 {
+                        bail!(
+                            "slide {} object {}: width/height must be > 0",
+                            slide_idx,
+                            obj_idx
+                        );
+                    }
+                    if let Some(opacity) = shape.opacity
+                        && !(0.0..=1.0).contains(&opacity)
+                    {
+                        bail!(
+                            "slide {} object {}: opacity must be between 0.0 and 1.0",
+                            slide_idx,
+                            obj_idx
+                        );
+                    }
+                    if let Some(stroke) = &shape.stroke
+                        && stroke.width < 0.0
+                    {
+                        bail!(
+                            "slide {} object {}: stroke.width must be >= 0",
+                            slide_idx,
+                            obj_idx
+                        );
+                    }
+                }
+                ObjectSpec::Text(_) => {
+                    bail!(
+                        "slide {} contains text object, but apply text is not implemented yet",
+                        slide_idx
+                    );
+                }
+                ObjectSpec::Image(_) => {
+                    bail!(
+                        "slide {} contains image object, but apply image is not implemented yet",
+                        slide_idx
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn resolve_template_path(spec_file: &Path, template: &str) -> PathBuf {
+    let p = PathBuf::from(template);
+    if p.is_absolute() {
+        p
+    } else {
+        spec_file.parent().unwrap_or_else(|| Path::new(".")).join(p)
+    }
+}
+
+fn find_tool_script(script_name: &str) -> Result<PathBuf> {
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let candidates = [
+        manifest.join("../../tools").join(script_name),
+        std::env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join("tools")
+            .join(script_name),
+    ];
+
+    for candidate in candidates {
+        if candidate.exists() {
+            return Ok(candidate);
+        }
+    }
+    bail!(
+        "could not find tools/{} relative to current workspace",
+        script_name
+    )
+}
+
+fn python_from_keynote_parser_shebang() -> Option<String> {
+    let which_output = Command::new("which").arg("keynote-parser").output().ok()?;
+    if !which_output.status.success() {
+        return None;
+    }
+    let path = String::from_utf8_lossy(&which_output.stdout)
+        .lines()
+        .next()?
+        .trim()
+        .to_string();
+    if path.is_empty() {
+        return None;
+    }
+    let first_line = fs::read_to_string(path)
+        .ok()?
+        .lines()
+        .next()?
+        .trim()
+        .to_string();
+    if first_line.starts_with("#!") {
+        let python = first_line.trim_start_matches("#!").trim().to_string();
+        if !python.is_empty() {
+            return Some(python);
+        }
+    }
+    None
+}
+
+fn python_supports_yaml(exe: &str) -> bool {
+    Command::new(exe)
+        .arg("-c")
+        .arg("import yaml")
+        .output()
+        .map(|out| out.status.success())
+        .unwrap_or(false)
+}
+
+fn select_python_executable() -> Result<String> {
+    let mut candidates = Vec::new();
+    if let Ok(overridden) = std::env::var("KEYNOTE_TOOL_PYTHON")
+        && !overridden.trim().is_empty()
+    {
+        candidates.push(overridden);
+    }
+    if let Some(from_keynote_parser) = python_from_keynote_parser_shebang() {
+        candidates.push(from_keynote_parser);
+    }
+    candidates.push("python3".to_string());
+    candidates.push("python".to_string());
+
+    for exe in candidates {
+        if python_supports_yaml(&exe) {
+            return Ok(exe);
+        }
+    }
+
+    bail!(
+        "could not find a Python interpreter with PyYAML; set KEYNOTE_TOOL_PYTHON or install pyyaml"
+    )
+}
+
+fn run_python_tool(script_name: &str, args: &[String]) -> Result<()> {
+    let script_path = find_tool_script(script_name)?;
+    let python_exe = select_python_executable()?;
+    let mut cmd = Command::new(&python_exe);
+    cmd.arg(script_path);
+    for arg in args {
+        cmd.arg(arg);
+    }
+    run_command(cmd, &format!("python tool {}", script_name))
+}
+
+fn apply_shape_object(unpacked_dir: &Path, shape: &ShapeObject) -> Result<()> {
+    let mut args = vec![
+        unpacked_dir.display().to_string(),
+        "--type".to_string(),
+        shape.shape.clone(),
+        "--x".to_string(),
+        shape.x.to_string(),
+        "--y".to_string(),
+        shape.y.to_string(),
+        "--width".to_string(),
+        shape.width.to_string(),
+        "--height".to_string(),
+        shape.height.to_string(),
+    ];
+
+    let mut has_gradient = false;
+    if let Some(gradient) = &shape.gradient {
+        args.push("--gradient".to_string());
+        args.push(gradient.clone());
+        has_gradient = true;
+    } else if let Some(fill) = &shape.fill {
+        if fill.contains(',') {
+            args.push("--gradient".to_string());
+            args.push(fill.clone());
+            has_gradient = true;
+        } else {
+            args.push("--color".to_string());
+            args.push(fill.clone());
+        }
+    }
+
+    if has_gradient {
+        if let Some(kind) = &shape.gradient_type {
+            args.push("--gradient-type".to_string());
+            args.push(kind.clone());
+        }
+        if let Some(angle) = shape.gradient_angle {
+            args.push("--gradient-angle".to_string());
+            args.push(angle.to_string());
+        }
+    }
+
+    if let Some(stroke) = &shape.stroke {
+        args.push("--stroke-width".to_string());
+        args.push(stroke.width.to_string());
+        args.push("--stroke-color".to_string());
+        args.push(stroke.color.clone());
+    }
+    if let Some(opacity) = shape.opacity {
+        args.push("--opacity".to_string());
+        args.push(opacity.to_string());
+    }
+    if let Some(angle) = shape.angle {
+        args.push("--angle".to_string());
+        args.push(angle.to_string());
+    }
+
+    run_python_tool("add_shape.py", &args)
+}
+
+fn apply_deck_spec(spec_path: &Path, output: &Path) -> Result<()> {
+    let spec = load_deck_spec(spec_path)?;
+    validate_deck_spec(&spec)?;
+
+    if spec.slides.len() > 1 {
+        for (idx, slide) in spec.slides.iter().enumerate().skip(1) {
+            if !slide.objects.is_empty() {
+                bail!(
+                    "multi-slide apply is not implemented yet; slide {} contains {} objects",
+                    idx,
+                    slide.objects.len()
+                );
+            }
+        }
+    }
+
+    let template_path = resolve_template_path(spec_path, &spec.template);
+    if !template_path.exists() {
+        bail!("template not found: {}", template_path.display());
+    }
+
+    let tmp = TempDir::new().context("create temporary workspace")?;
+    let unpacked = tmp.path().join("work");
+
+    run_command(
+        {
+            let mut cmd = Command::new("keynote-parser");
+            cmd.arg("unpack")
+                .arg(&template_path)
+                .arg("-o")
+                .arg(&unpacked);
+            cmd
+        },
+        "keynote-parser unpack",
+    )?;
+
+    if let Some(first_slide) = spec.slides.first() {
+        for obj in &first_slide.objects {
+            match obj {
+                ObjectSpec::Shape(shape) => {
+                    apply_shape_object(&unpacked, shape)?;
+                }
+                ObjectSpec::Text(_) => bail!("apply text is not implemented yet"),
+                ObjectSpec::Image(_) => bail!("apply image is not implemented yet"),
+            }
+        }
+    }
+
+    run_command(
+        {
+            let mut cmd = Command::new("keynote-parser");
+            cmd.arg("pack").arg(&unpacked).arg("-o").arg(output);
+            cmd
+        },
+        "keynote-parser pack",
+    )?;
+
+    println!(
+        "Applied spec {} using template {} -> {}",
+        spec_path.display(),
+        template_path.display(),
+        output.display()
+    );
+    Ok(())
+}
+
+fn run_shape_add(args: &ShapeAddArgs) -> Result<()> {
+    let mut tool_args = vec![
+        args.unpacked_dir.display().to_string(),
+        "--type".to_string(),
+        args.shape_type.clone(),
+        "--x".to_string(),
+        args.x.to_string(),
+        "--y".to_string(),
+        args.y.to_string(),
+        "--width".to_string(),
+        args.width.to_string(),
+        "--height".to_string(),
+        args.height.to_string(),
+        "--radius".to_string(),
+        args.radius.to_string(),
+        "--color".to_string(),
+        args.color.clone(),
+        "--gradient-type".to_string(),
+        args.gradient_type.clone(),
+        "--gradient-angle".to_string(),
+        args.gradient_angle.to_string(),
+        "--stroke-width".to_string(),
+        args.stroke_width.to_string(),
+        "--stroke-color".to_string(),
+        args.stroke_color.clone(),
+        "--opacity".to_string(),
+        args.opacity.to_string(),
+        "--angle".to_string(),
+        args.angle.to_string(),
+    ];
+    if let Some(x2) = args.x2 {
+        tool_args.push("--x2".to_string());
+        tool_args.push(x2.to_string());
+    }
+    if let Some(y2) = args.y2 {
+        tool_args.push("--y2".to_string());
+        tool_args.push(y2.to_string());
+    }
+    if let Some(gradient) = &args.gradient {
+        tool_args.push("--gradient".to_string());
+        tool_args.push(gradient.clone());
+    }
+    run_python_tool("add_shape.py", &tool_args)
+}
+
+fn run_text_add(args: &TextAddArgs) -> Result<()> {
+    if !args.list_styles && args.text.is_none() {
+        bail!("text add requires --text unless --list-styles is used");
+    }
+    let mut tool_args = vec![args.unpacked_dir.display().to_string()];
+    if let Some(text) = &args.text {
+        tool_args.push("--text".to_string());
+        tool_args.push(text.clone());
+    }
+    tool_args.extend_from_slice(&[
+        "--x".to_string(),
+        args.x.to_string(),
+        "--y".to_string(),
+        args.y.to_string(),
+        "--width".to_string(),
+        args.width.to_string(),
+        "--height".to_string(),
+        args.height.to_string(),
+        "--style".to_string(),
+        args.style.clone(),
+        "--opacity".to_string(),
+        args.opacity.to_string(),
+        "--angle".to_string(),
+        args.angle.to_string(),
+    ]);
+    if args.list_styles {
+        tool_args.push("--list-styles".to_string());
+    }
+    run_python_tool("add_text_box.py", &tool_args)
+}
+
+fn run_text_find_replace(args: &TextFindReplaceArgs) -> Result<()> {
+    let mut tool_args = vec![
+        args.unpacked_dir.display().to_string(),
+        "--find".to_string(),
+        args.find.clone(),
+        "--replace".to_string(),
+        args.replace.clone(),
+    ];
+    if let Some(slide) = &args.slide {
+        tool_args.push("--slide".to_string());
+        tool_args.push(slide.clone());
+    }
+    run_python_tool("find_replace_text.py", &tool_args)
+}
+
+fn run_text_export(args: &TextExportArgs) -> Result<()> {
+    let mut tool_args = vec![
+        args.unpacked_dir.display().to_string(),
+        "--format".to_string(),
+        args.format.clone(),
+    ];
+    if let Some(output) = &args.output {
+        tool_args.push("--output".to_string());
+        tool_args.push(output.display().to_string());
+    }
+    run_python_tool("export_text.py", &tool_args)
+}
+
+fn run_image_add(args: &ImageAddArgs) -> Result<()> {
+    let mut tool_args = vec![
+        args.unpacked_dir.display().to_string(),
+        "--image".to_string(),
+        args.image.display().to_string(),
+        "--x".to_string(),
+        args.x.to_string(),
+        "--y".to_string(),
+        args.y.to_string(),
+        "--opacity".to_string(),
+        args.opacity.to_string(),
+        "--angle".to_string(),
+        args.angle.to_string(),
+    ];
+    if let Some(width) = args.width {
+        tool_args.push("--width".to_string());
+        tool_args.push(width.to_string());
+    }
+    if let Some(height) = args.height {
+        tool_args.push("--height".to_string());
+        tool_args.push(height.to_string());
+    }
+    run_python_tool("add_image.py", &tool_args)
+}
+
+fn run_object_bounds(args: &ObjectBoundsArgs) -> Result<()> {
+    let mut tool_args = vec![args.unpacked_dir.display().to_string()];
+    if let Some(slide) = &args.slide {
+        tool_args.push("--slide".to_string());
+        tool_args.push(slide.clone());
+    }
+    if let Some(output) = &args.output {
+        tool_args.push("--output".to_string());
+        tool_args.push(output.display().to_string());
+    }
+    run_python_tool("get_bounds.py", &tool_args)
+}
+
+fn run_object_delete(args: &ObjectDeleteArgs) -> Result<()> {
+    let tool_args = vec![
+        args.unpacked_dir.display().to_string(),
+        "--id".to_string(),
+        args.object_id.clone(),
+    ];
+    run_python_tool("delete_object.py", &tool_args)
+}
+
+fn run_object_move(args: &ObjectMoveArgs) -> Result<()> {
+    let mut tool_args = vec![
+        args.unpacked_dir.display().to_string(),
+        "--id".to_string(),
+        args.object_id.clone(),
+    ];
+    if let Some(x) = args.x {
+        tool_args.push("--x".to_string());
+        tool_args.push(x.to_string());
+    }
+    if let Some(y) = args.y {
+        tool_args.push("--y".to_string());
+        tool_args.push(y.to_string());
+    }
+    if let Some(dx) = args.dx {
+        tool_args.push("--dx".to_string());
+        tool_args.push(dx.to_string());
+    }
+    if let Some(dy) = args.dy {
+        tool_args.push("--dy".to_string());
+        tool_args.push(dy.to_string());
+    }
+    run_python_tool("move_object.py", &tool_args)
+}
+
+fn run_object_resize(args: &ObjectResizeArgs) -> Result<()> {
+    let mut tool_args = vec![
+        args.unpacked_dir.display().to_string(),
+        "--id".to_string(),
+        args.object_id.clone(),
+    ];
+    if let Some(width) = args.width {
+        tool_args.push("--width".to_string());
+        tool_args.push(width.to_string());
+    }
+    if let Some(height) = args.height {
+        tool_args.push("--height".to_string());
+        tool_args.push(height.to_string());
+    }
+    if let Some(scale) = args.scale {
+        tool_args.push("--scale".to_string());
+        tool_args.push(scale.to_string());
+    }
+    run_python_tool("resize_object.py", &tool_args)
+}
+
+fn run_object_reorder(args: &ObjectReorderArgs) -> Result<()> {
+    let mut tool_args = vec![args.unpacked_dir.display().to_string()];
+    if args.list {
+        tool_args.push("--list".to_string());
+    }
+    if let Some(object_id) = &args.object_id {
+        tool_args.push("--id".to_string());
+        tool_args.push(object_id.clone());
+    }
+    if args.to_front {
+        tool_args.push("--to-front".to_string());
+    }
+    if args.to_back {
+        tool_args.push("--to-back".to_string());
+    }
+    if let Some(index) = args.index {
+        tool_args.push("--index".to_string());
+        tool_args.push(index.to_string());
+    }
+    if let Some(swap) = &args.swap
+        && swap.len() == 2
+    {
+        tool_args.push("--swap".to_string());
+        tool_args.push(swap[0].clone());
+        tool_args.push(swap[1].clone());
+    }
+    run_python_tool("reorder_objects.py", &tool_args)
+}
+
+fn run_slide_inspect(args: &SlideInspectArgs) -> Result<()> {
+    let mut tool_args = vec![args.unpacked_dir.display().to_string()];
+    if args.verbose {
+        tool_args.push("--verbose".to_string());
+    }
+    run_python_tool("inspect_slide.py", &tool_args)
+}
+
+fn yaml_get<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
+    value.as_mapping()?.get(Value::String(key.to_string()))
+}
+
+fn yaml_as_str(value: &Value) -> Option<&str> {
+    value.as_str()
+}
+
+fn yaml_as_f64(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(n) => n.as_f64(),
+        Value::String(s) => s.parse::<f64>().ok(),
+        _ => None,
+    }
+}
+
+fn yaml_identifier_string(value: &Value) -> Option<String> {
+    match value {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    }
+}
+
+fn to_hex_component(v: f64) -> u8 {
+    (v.clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
+fn rgb_yaml_to_hex(color: &Value) -> Option<String> {
+    let r = yaml_as_f64(yaml_get(color, "r")?)?;
+    let g = yaml_as_f64(yaml_get(color, "g")?)?;
+    let b = yaml_as_f64(yaml_get(color, "b")?)?;
+    Some(format!(
+        "#{:02X}{:02X}{:02X}",
+        to_hex_component(r),
+        to_hex_component(g),
+        to_hex_component(b)
+    ))
+}
+
+fn style_fill_string(style_obj: &Value) -> Option<String> {
+    let shape_props = yaml_get(style_obj, "shapeProperties")?;
+    let fill = yaml_get(shape_props, "fill")?;
+
+    if let Some(color) = yaml_get(fill, "color")
+        && let Some(hex) = rgb_yaml_to_hex(color)
+    {
+        return Some(hex);
+    }
+
+    // Gradient export: encode as comma-separated color stops for apply.
+    let gradient = yaml_get(fill, "gradient")?;
+    let stops = yaml_get(gradient, "stops")?.as_sequence()?;
+    let mut colors = Vec::new();
+    for stop in stops {
+        if let Some(color) = yaml_get(stop, "color")
+            && let Some(hex) = rgb_yaml_to_hex(color)
+        {
+            colors.push(hex);
+        }
+    }
+    if colors.len() >= 2 {
+        Some(colors.join(","))
+    } else {
+        None
+    }
+}
+
+fn extract_shape_record(shape_obj: &Value) -> Option<ShapeRecord> {
+    let super_obj = yaml_get(shape_obj, "super")?;
+    let geometry = yaml_get(super_obj, "geometry")?;
+    let position = yaml_get(geometry, "position")?;
+    let size = yaml_get(geometry, "size")?;
+
+    let x = yaml_as_f64(yaml_get(position, "x")?)?;
+    let y = yaml_as_f64(yaml_get(position, "y")?)?;
+    let width = yaml_as_f64(yaml_get(size, "width")?)?;
+    let height = yaml_as_f64(yaml_get(size, "height")?)?;
+    let angle = yaml_get(geometry, "angle").and_then(yaml_as_f64);
+
+    let style_id = yaml_get(shape_obj, "style")
+        .and_then(|v| yaml_get(v, "identifier"))
+        .and_then(yaml_identifier_string);
+
+    Some(ShapeRecord {
+        x,
+        y,
+        width,
+        height,
+        angle,
+        style_id,
+    })
+}
+
+fn extract_shapes_from_slide_yaml(path: &Path) -> Result<Vec<ObjectSpec>> {
+    let raw = fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+    let doc: Value = serde_yaml::from_str(&raw)
+        .with_context(|| format!("parse slide yaml {}", path.display()))?;
+
+    let chunks = yaml_get(&doc, "chunks")
+        .and_then(|v| v.as_sequence())
+        .cloned()
+        .unwrap_or_default();
+
+    let mut style_fill_by_id: HashMap<String, String> = HashMap::new();
+    let mut shape_records = Vec::new();
+
+    for chunk in chunks {
+        let archives = yaml_get(&chunk, "archives")
+            .and_then(|v| v.as_sequence())
+            .cloned()
+            .unwrap_or_default();
+        for archive in archives {
+            let archive_id = yaml_get(&archive, "header")
+                .and_then(|h| yaml_get(h, "identifier"))
+                .and_then(yaml_identifier_string);
+            let objects = yaml_get(&archive, "objects")
+                .and_then(|v| v.as_sequence())
+                .cloned()
+                .unwrap_or_default();
+
+            for obj in objects {
+                let pbtype = yaml_get(&obj, "_pbtype")
+                    .and_then(yaml_as_str)
+                    .unwrap_or_default();
+                if pbtype == "TSD.ShapeStyleArchive"
+                    && let (Some(id), Some(fill)) = (archive_id.clone(), style_fill_string(&obj))
+                {
+                    style_fill_by_id.insert(id, fill);
+                }
+                if pbtype == "TSD.ShapeArchive"
+                    && let Some(rec) = extract_shape_record(&obj)
+                {
+                    shape_records.push(rec);
+                }
+            }
+        }
+    }
+
+    let mut objects = Vec::new();
+    for rec in shape_records {
+        let fill = rec
+            .style_id
+            .as_ref()
+            .and_then(|id| style_fill_by_id.get(id))
+            .cloned();
+        let angle = rec.angle.filter(|a| a.abs() > f64::EPSILON);
+        objects.push(ObjectSpec::Shape(ShapeObject {
+            shape: default_shape_kind(),
+            x: rec.x,
+            y: rec.y,
+            width: rec.width,
+            height: rec.height,
+            fill,
+            stroke: None,
+            opacity: None,
+            angle,
+            gradient: None,
+            gradient_type: None,
+            gradient_angle: None,
+        }));
+    }
+
+    Ok(objects)
+}
+
+fn collect_slide_yaml_files(unpacked_dir: &Path) -> Vec<PathBuf> {
+    let index_dir = unpacked_dir.join("Index");
+    let mut files = Vec::new();
+    for entry in WalkDir::new(index_dir)
+        .max_depth(1)
+        .into_iter()
+        .filter_map(|e| e.ok())
+    {
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy();
+        if name.starts_with("Slide-") && name.ends_with(".iwa.yaml") {
+            files.push(entry.path().to_path_buf());
+        }
+    }
+    files.sort();
+    files
+}
+
+fn export_deck_spec(input: &Path, output: &Path) -> Result<()> {
+    if !input.is_file() {
+        bail!("input path not found: {}", input.display());
+    }
+
+    let tmp = TempDir::new().context("create temporary workspace")?;
+    let unpacked = tmp.path().join("work");
+    run_command(
+        {
+            let mut cmd = Command::new("keynote-parser");
+            cmd.arg("unpack").arg(input).arg("-o").arg(&unpacked);
+            cmd
+        },
+        "keynote-parser unpack for export",
+    )?;
+
+    let slide_files = collect_slide_yaml_files(&unpacked);
+    if slide_files.is_empty() {
+        bail!("no Slide-*.iwa.yaml files found in unpacked template");
+    }
+
+    let mut slides = Vec::new();
+    for slide_file in slide_files {
+        let objects = extract_shapes_from_slide_yaml(&slide_file)?;
+        slides.push(SlideSpec {
+            title: None,
+            objects,
+        });
+    }
+
+    let deck = DeckSpec {
+        template: input.display().to_string(),
+        slides,
+    };
+
+    write_deck_spec(output, &deck)?;
+    println!("Exported {} -> {}", input.display(), output.display());
+    Ok(())
+}
+
+fn summarize_spec(spec: &DeckSpec) -> (usize, usize) {
+    let slide_count = spec.slides.len();
+    let object_count = spec.slides.iter().map(|s| s.objects.len()).sum();
+    (slide_count, object_count)
+}
+
+fn run_pkg_inspect(args: &PkgInspectArgs) -> Result<()> {
+    let input = &args.input;
+    if input.is_file() {
+        if input
+            .extension()
+            .and_then(|s| s.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("key"))
+        {
+            inspect_key_bundle(input, args.verbose)?;
+        } else if input
+            .extension()
+            .and_then(|s| s.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("iwa"))
+        {
+            inspect_iwa_file(input, args.verbose)?;
+        } else {
+            bail!(
+                "unsupported input file {} (expected .key or .iwa)",
+                input.display()
+            );
+        }
+    } else if input.is_dir() {
+        inspect_directory(input, args.verbose)?;
+    } else {
+        bail!("input path not found: {}", input.display());
+    }
+    Ok(())
+}
+
+fn run_pkg_ls(args: &PkgLsArgs) -> Result<()> {
+    if !args.input.is_file() {
+        bail!("input path not found: {}", args.input.display());
+    }
+    list_key_bundle(&args.input)
+}
+
+fn run_pkg_unpack(args: &PkgUnpackArgs) -> Result<()> {
+    if !args.input.is_file() {
+        bail!("input path not found: {}", args.input.display());
+    }
+    unpack_key_bundle(&args.input, args.output.as_deref())
+}
+
+fn run_pkg_pack(args: &PkgPackArgs) -> Result<()> {
+    pack_directory(&args.input, &args.output)
+}
+
+fn run_deck_validate(args: &DeckValidateArgs) -> Result<()> {
+    let deck = load_deck_spec(&args.spec)?;
+    validate_deck_spec(&deck)?;
+    let (slide_count, object_count) = summarize_spec(&deck);
+    println!(
+        "Spec valid: {} (slides={}, objects={})",
+        args.spec.display(),
+        slide_count,
+        object_count
+    );
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.command {
-        Commands::Inspect { input, verbose } => {
-            if input.is_file() {
-                if input
-                    .extension()
-                    .and_then(|s| s.to_str())
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("key"))
-                {
-                    inspect_key_bundle(&input, verbose)?;
-                } else if input
-                    .extension()
-                    .and_then(|s| s.to_str())
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("iwa"))
-                {
-                    inspect_iwa_file(&input, verbose)?;
-                } else {
-                    bail!(
-                        "unsupported input file {} (expected .key or .iwa)",
-                        input.display()
-                    );
-                }
-            } else if input.is_dir() {
-                inspect_directory(&input, verbose)?;
-            } else {
-                bail!("input path not found: {}", input.display());
-            }
-        }
-        Commands::Ls { input } => {
-            if !input.is_file() {
-                bail!("input path not found: {}", input.display());
-            }
-            list_key_bundle(&input)?;
-        }
-        Commands::Unpack { input, output } => {
-            if !input.is_file() {
-                bail!("input path not found: {}", input.display());
-            }
-            unpack_key_bundle(&input, output.as_deref())?;
-        }
-        Commands::Pack { input, output } => {
-            pack_directory(&input, &output)?;
-        }
+        Commands::Pkg { command } => match command {
+            PkgCommand::Inspect(args) => run_pkg_inspect(&args)?,
+            PkgCommand::Ls(args) => run_pkg_ls(&args)?,
+            PkgCommand::Unpack(args) => run_pkg_unpack(&args)?,
+            PkgCommand::Pack(args) => run_pkg_pack(&args)?,
+        },
+        Commands::Deck { command } => match command {
+            DeckCommand::Apply(args) => apply_deck_spec(&args.spec, &args.output)?,
+            DeckCommand::Export(args) => export_deck_spec(&args.input, &args.output)?,
+            DeckCommand::Validate(args) => run_deck_validate(&args)?,
+        },
+        Commands::Shape { command } => match command {
+            ShapeCommand::Add(args) => run_shape_add(&args)?,
+        },
+        Commands::Text { command } => match command {
+            TextCommand::Add(args) => run_text_add(&args)?,
+            TextCommand::FindReplace(args) => run_text_find_replace(&args)?,
+            TextCommand::Export(args) => run_text_export(&args)?,
+        },
+        Commands::Image { command } => match command {
+            ImageCommand::Add(args) => run_image_add(&args)?,
+        },
+        Commands::Object { command } => match command {
+            ObjectCommand::Bounds(args) => run_object_bounds(&args)?,
+            ObjectCommand::Delete(args) => run_object_delete(&args)?,
+            ObjectCommand::Move(args) => run_object_move(&args)?,
+            ObjectCommand::Resize(args) => run_object_resize(&args)?,
+            ObjectCommand::Reorder(args) => run_object_reorder(&args)?,
+        },
+        Commands::Slide { command } => match command {
+            SlideCommand::Inspect(args) => run_slide_inspect(&args)?,
+        },
+
+        // Legacy verb-first aliases.
+        Commands::InspectCompat(args) => run_pkg_inspect(&args)?,
+        Commands::LsCompat(args) => run_pkg_ls(&args)?,
+        Commands::UnpackCompat(args) => run_pkg_unpack(&args)?,
+        Commands::PackCompat(args) => run_pkg_pack(&args)?,
+        Commands::ApplyCompat(args) => apply_deck_spec(&args.spec, &args.output)?,
+        Commands::ExportCompat(args) => export_deck_spec(&args.input, &args.output)?,
+        Commands::ValidateCompat(args) => run_deck_validate(&args)?,
     }
     Ok(())
 }
@@ -519,5 +1844,39 @@ mod tests {
         let input = Path::new("/tmp/sample.key");
         let out = default_unpack_output(input).expect("infer output");
         assert_eq!(out, PathBuf::from("/tmp/sample"));
+    }
+
+    #[test]
+    fn validate_shape_opacity_range() {
+        let spec = DeckSpec {
+            template: "template.key".to_string(),
+            slides: vec![SlideSpec {
+                title: None,
+                objects: vec![ObjectSpec::Shape(ShapeObject {
+                    shape: "rect".to_string(),
+                    x: 10.0,
+                    y: 10.0,
+                    width: 100.0,
+                    height: 100.0,
+                    fill: Some("#FF0000".to_string()),
+                    stroke: None,
+                    opacity: Some(1.5),
+                    angle: None,
+                    gradient: None,
+                    gradient_type: None,
+                    gradient_angle: None,
+                })],
+            }],
+        };
+        assert!(validate_deck_spec(&spec).is_err());
+    }
+
+    #[test]
+    fn rgb_hex_conversion() {
+        let color: Value =
+            serde_yaml::from_str("r: 1.0\ng: 0.5\nb: 0.0\na: 1.0\nmodel: rgb\nrgbspace: srgb\n")
+                .expect("yaml parse");
+        let hex = rgb_yaml_to_hex(&color).expect("hex");
+        assert_eq!(hex, "#FF8000");
     }
 }

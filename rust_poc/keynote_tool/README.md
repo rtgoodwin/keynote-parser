@@ -1,20 +1,31 @@
 # `keynote_tool` Rust PoC
 
-Rust proof-of-concept for core Keynote package operations: list, unpack, pack, and low-level IWA inspection.
+Rust proof-of-concept for Keynote package operations plus a high-level deck DSL.
 
 ## Current capability
 
-- Read `.key` bundles and enumerate entries.
-- Unpack `.key` bundles to a directory.
-- Pack directories back into `.key` bundles.
-- Inspect IWA streams from:
-  - `.key` bundles (`Index/*.iwa`)
-  - raw `.iwa` files
-  - directories containing `.iwa` files
-- Decode both common IWA framing variants:
-  - chunked/snappy framing (`0x00 + 3-byte length`)
-  - LZFSE streams (`bvxn`)
-- Parse `TSP.ArchiveInfo` and `MessageInfo` metadata to report archive/message counts and message type histogram.
+- Noun-first CLI structure:
+  - `pkg ...`
+  - `deck ...`
+  - `shape ...`
+  - `text ...`
+  - `image ...`
+  - `object ...`
+  - `slide ...`
+- Package I/O:
+  - list/unpack/pack `.key`
+  - inspect `.key`, `.iwa`, or unpacked dir
+  - IWA decode: snappy-chunked and LZFSE (`bvxn`)
+- Deck DSL:
+  - `deck apply` (`deck.yaml` -> `.key`)
+  - `deck export` (`.key` -> `deck.yaml`)
+  - `deck validate`
+- Unpacked-edit operations wired via existing Python tools:
+  - shape add
+  - text add/find-replace/export
+  - image add
+  - object bounds/delete/move/resize/reorder
+  - slide inspect
 
 ## Quick start
 
@@ -29,58 +40,102 @@ Show CLI help:
 cargo run -- --help
 ```
 
-## Commands
+## Command groups
 
-Inspect a `.key` bundle:
+Package operations:
 
 ```bash
-cargo run -- inspect /path/to/file.key
-cargo run -- inspect /path/to/file.key --verbose
+cargo run -- pkg inspect /path/to/file.key
+cargo run -- pkg inspect /path/to/file.key --verbose
+cargo run -- pkg ls /path/to/file.key
+cargo run -- pkg unpack /path/to/file.key --output /tmp/unpacked_key
+cargo run -- pkg pack /tmp/unpacked_key --output /tmp/repacked.key
 ```
 
-Inspect a raw `.iwa`:
+Deck DSL:
 
 ```bash
-cargo run -- inspect /path/to/Index/Slide-1234.iwa
+cargo run -- deck validate examples/deck.yaml
+cargo run -- deck apply examples/deck.yaml --output /tmp/dsl_output.key
+cargo run -- deck export /path/to/file.key --output /tmp/deck.yaml
 ```
 
-Inspect all `.iwa` under a directory:
+Shape:
 
 ```bash
-cargo run -- inspect /path/to/unpacked_bundle
+cargo run -- shape add /tmp/unpacked_key --type rect --x 100 --y 120 --width 220 --height 100 --color "#33AAFF"
 ```
 
-List entries in a `.key`:
+Text:
 
 ```bash
-cargo run -- ls /path/to/file.key
+cargo run -- text add /tmp/unpacked_key --text "Hello" --style body --x 150 --y 240
+cargo run -- text find-replace /tmp/unpacked_key --find "Draft" --replace "Final"
+cargo run -- text export /tmp/unpacked_key --format json --output /tmp/text.json
 ```
 
-Unpack a `.key`:
+Image:
 
 ```bash
-cargo run -- unpack /path/to/file.key --output /tmp/unpacked_key
+cargo run -- image add /tmp/unpacked_key --image ./logo.png --x 80 --y 80 --width 120
 ```
 
-Pack a directory:
+Object/slide utilities:
 
 ```bash
-cargo run -- pack /tmp/unpacked_key --output /tmp/repacked.key
+cargo run -- object bounds /tmp/unpacked_key --output /tmp/bounds.json
+cargo run -- object move /tmp/unpacked_key --id 4061497 --dx 10 --dy 5
+cargo run -- object resize /tmp/unpacked_key --id 4061497 --scale 1.1
+cargo run -- object reorder /tmp/unpacked_key --id 4061497 --to-front
+cargo run -- object delete /tmp/unpacked_key --id 4061497
+cargo run -- slide inspect /tmp/unpacked_key --verbose
+```
+
+## Compatibility aliases
+
+Legacy verb-first commands are still accepted as hidden aliases:
+`inspect`, `ls`, `unpack`, `pack`, `apply`, `export`, `validate`.
+
+## Deck DSL (current)
+
+```yaml
+template: /absolute/or/relative/template.key
+slides:
+  - objects:
+      - type: shape
+        shape: rect
+        x: 100
+        y: 100
+        width: 200
+        height: 120
+        fill: "#FF0000"
 ```
 
 ## Verified in this repo
 
-- Roundtrip (`unpack -> pack -> inspect`) works on `GRADIENT.key`.
-- Repacked file produced the same aggregate inspect totals as original:
+- Package roundtrip (`pkg unpack -> pkg pack -> pkg inspect`) works on `GRADIENT.key`.
+- Repacked aggregate inspect totals match original:
   - `files=25`
   - `chunks=29`
   - `archives=931`
   - `messages=937`
   - `compressed=117268B`
   - `decompressed=429905B`
+- `deck apply` shape workflow validated:
+  - `deck validate /tmp/deck_apply_shape.yaml` passes
+  - `deck apply /tmp/deck_apply_shape.yaml -o /tmp/deck_apply_shape.key` succeeds
+  - unpacked output contains newly added `TSD.ShapeArchive` + `TSD.ShapeStyleArchive`
+- New noun commands validated in one flow on a fresh unpacked deck:
+  - `shape add`, `text add`, `text find-replace`, `text export`
+  - `object bounds`, `object move`, `object resize`, `object reorder`
+  - `image add`, `slide inspect`
 
 ## Limitations
 
-- No semantic decode/edit of specific archive payload messages yet.
-- No direct write-back of modified IWA payload structures yet.
-- Zip output is functionally valid but not byte-identical to original bundles.
+- Deck DSL `deck apply` currently supports shape objects only.
+- Deck DSL `deck apply` currently targets first slide only (multi-slide placement pending).
+- `deck apply/export` currently shell out to `keynote-parser`.
+- Object-edit command groups shell out to existing scripts in `tools/`.
+- Python tool execution requires an interpreter with `PyYAML`:
+  - `keynote-parser` must be in `PATH`
+  - `KEYNOTE_TOOL_PYTHON` can override interpreter selection
