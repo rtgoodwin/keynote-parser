@@ -151,6 +151,8 @@ enum SlideCommand {
     List(SlideListArgs),
     /// Inspect unpacked slide contents.
     Inspect(SlideInspectArgs),
+    /// Duplicate a slide with full metadata registration.
+    Duplicate(SlideDuplicateArgs),
 }
 
 #[derive(Args, Debug, Clone)]
@@ -394,6 +396,18 @@ struct SlideListArgs {
     unpacked_dir: PathBuf,
 }
 
+#[derive(Args, Debug, Clone)]
+struct SlideDuplicateArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    /// 1-based source slide index from ShowArchive.slideTree.slides.
+    #[arg(long, short = 's')]
+    source: usize,
+    /// Optional 1-based insertion position (defaults to directly after source).
+    #[arg(long, short = 'p')]
+    position: Option<usize>,
+}
+
 #[derive(Default, Debug)]
 struct IwaStats {
     compressed_bytes: usize,
@@ -500,7 +514,6 @@ struct ShapeRecord {
     style_id: Option<String>,
 }
 
-
 // Native get_bounds implementation
 #[derive(Debug, Serialize)]
 struct BoundsEntry {
@@ -518,18 +531,22 @@ fn find_slide_yaml(unpacked_dir: &Path) -> Result<PathBuf> {
     if !index_dir.exists() {
         bail!("Missing Index directory: {}", index_dir.display());
     }
-    
+
     let mut slides: Vec<PathBuf> = std::fs::read_dir(&index_dir)?
         .filter_map(|e| e.ok())
         .map(|e| e.path())
-        .filter(|p| p.file_name()
-            .and_then(|n| n.to_str())
-            .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
-            .unwrap_or(false))
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
+                .unwrap_or(false)
+        })
         .collect();
-    
+
     slides.sort();
-    slides.into_iter().next()
+    slides
+        .into_iter()
+        .next()
         .ok_or_else(|| anyhow::anyhow!("No slide files found in {}", index_dir.display()))
 }
 
@@ -541,7 +558,7 @@ fn extract_geometry(obj: &Value) -> (Option<f64>, Option<f64>, Option<f64>, Opti
         &["super", "geometry"],
         &["geometry"],
     ];
-    
+
     for path in paths {
         let mut current = obj;
         let mut found = true;
@@ -553,7 +570,7 @@ fn extract_geometry(obj: &Value) -> (Option<f64>, Option<f64>, Option<f64>, Opti
                 break;
             }
         }
-        
+
         if found {
             if let (Some(pos), Some(size)) = (current.get("position"), current.get("size")) {
                 let x = pos.get("x").and_then(|v| v.as_f64());
@@ -570,24 +587,28 @@ fn extract_geometry(obj: &Value) -> (Option<f64>, Option<f64>, Option<f64>, Opti
 }
 
 fn classify_drawable(obj: &Value) -> &'static str {
-    let pbtype = obj.get("_pbtype")
-        .and_then(|v| v.as_str())
-        .unwrap_or("");
-    
+    let pbtype = obj.get("_pbtype").and_then(|v| v.as_str()).unwrap_or("");
+
     if pbtype.contains("ImageArchive") || pbtype.contains("MovieArchive") {
         return "image";
     }
     if pbtype == "TSWP.ShapeInfoArchive" {
-        if obj.get("isTextBox").and_then(|v| v.as_bool()).unwrap_or(false) {
+        if obj
+            .get("isTextBox")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+        {
             return "text";
         }
         return "shape";
     }
     if pbtype == "KN.PlaceholderArchive" {
-        if obj.get("super")
+        if obj
+            .get("super")
             .and_then(|s| s.get("isTextBox"))
             .and_then(|v| v.as_bool())
-            .unwrap_or(false) {
+            .unwrap_or(false)
+        {
             return "text";
         }
         return "shape";
@@ -599,21 +620,21 @@ fn native_get_bounds(unpacked_dir: &Path) -> Result<Vec<BoundsEntry>> {
     let slide_path = find_slide_yaml(unpacked_dir)?;
     let slide_content = std::fs::read_to_string(&slide_path)?;
     let slide_data: Value = serde_yaml::from_str(&slide_content)?;
-    
+
     // Build archive index from all YAML files
     let mut archive_index: HashMap<String, Value> = HashMap::new();
     let index_dir = unpacked_dir.join("Index");
-    
+
     for entry in std::fs::read_dir(&index_dir)? {
         let entry = entry?;
         let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
             continue;
         }
-        
+
         let content = std::fs::read_to_string(&path)?;
         let data: Value = serde_yaml::from_str(&content).unwrap_or(Value::Null);
-        
+
         if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
             for chunk in chunks {
                 if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
@@ -629,7 +650,8 @@ fn native_get_bounds(unpacked_dir: &Path) -> Result<Vec<BoundsEntry>> {
                             .unwrap_or_default();
 
                         if !id_str.is_empty() {
-                            if let Some(objs) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                            if let Some(objs) = archive.get("objects").and_then(|o| o.as_sequence())
+                            {
                                 if let Some(first_obj) = objs.first() {
                                     archive_index.insert(id_str, first_obj.clone());
                                 }
@@ -640,19 +662,23 @@ fn native_get_bounds(unpacked_dir: &Path) -> Result<Vec<BoundsEntry>> {
             }
         }
     }
-    
+
     // Find slide archive and drawable IDs
     let mut drawable_ids: Vec<String> = Vec::new();
-    
+
     if let Some(chunks) = slide_data.get("chunks").and_then(|c| c.as_sequence()) {
         for chunk in chunks {
             if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
                 for archive in archives {
                     if let Some(objs) = archive.get("objects").and_then(|o| o.as_sequence()) {
                         for obj in objs {
-                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("KN.SlideArchive") {
+                            if obj.get("_pbtype").and_then(|p| p.as_str())
+                                == Some("KN.SlideArchive")
+                            {
                                 // Extract drawable IDs from drawablesZOrder
-                                if let Some(z_order) = obj.get("drawablesZOrder").and_then(|z| z.as_sequence()) {
+                                if let Some(z_order) =
+                                    obj.get("drawablesZOrder").and_then(|z| z.as_sequence())
+                                {
                                     for entry in z_order {
                                         if let Some(id) = entry.get("identifier") {
                                             let id_str = match id {
@@ -671,7 +697,7 @@ fn native_get_bounds(unpacked_dir: &Path) -> Result<Vec<BoundsEntry>> {
             }
         }
     }
-    
+
     // Build output
     let mut results: Vec<BoundsEntry> = Vec::new();
     for id in drawable_ids {
@@ -683,7 +709,7 @@ fn native_get_bounds(unpacked_dir: &Path) -> Result<Vec<BoundsEntry>> {
             width: None,
             height: None,
         };
-        
+
         if let Some(obj) = archive_index.get(&id) {
             entry.obj_type = classify_drawable(obj).to_string();
             let (x, y, w, h) = extract_geometry(obj);
@@ -692,10 +718,10 @@ fn native_get_bounds(unpacked_dir: &Path) -> Result<Vec<BoundsEntry>> {
             entry.width = w;
             entry.height = h;
         }
-        
+
         results.push(entry);
     }
-    
+
     Ok(results)
 }
 
@@ -725,8 +751,7 @@ fn count_snappy_chunks(data: &[u8]) -> Result<usize> {
                 offset
             );
         }
-        let payload_len =
-            (data[offset + 1] as usize)
+        let payload_len = (data[offset + 1] as usize)
             | ((data[offset + 2] as usize) << 8)
             | ((data[offset + 3] as usize) << 16);
         offset += 4;
@@ -1585,7 +1610,10 @@ fn create_text_style_opacity_override(
     opacity: f64,
 ) -> Result<Value> {
     let mut style_archive = base_style_archive.clone();
-    if let Some(header) = style_archive.get_mut("header").and_then(|h| h.as_mapping_mut()) {
+    if let Some(header) = style_archive
+        .get_mut("header")
+        .and_then(|h| h.as_mapping_mut())
+    {
         header.insert(
             Value::String("identifier".to_string()),
             Value::String(new_style_id.to_string()),
@@ -1623,9 +1651,7 @@ fn create_text_style_opacity_override(
         }
     }
 
-    if !had_opacity
-        && let Some(obj_map) = obj.as_mapping_mut()
-    {
+    if !had_opacity && let Some(obj_map) = obj.as_mapping_mut() {
         increment_numeric_field(obj_map, "overrideCount")?;
     }
 
@@ -1855,7 +1881,9 @@ fn load_primary_slide_with_id(unpacked_dir: &Path) -> Result<(PathBuf, Value, St
                     };
                     if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
                         for obj in objects {
-                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("KN.SlideArchive") {
+                            if obj.get("_pbtype").and_then(|p| p.as_str())
+                                == Some("KN.SlideArchive")
+                            {
                                 return Ok((slide_path, data, id));
                             }
                         }
@@ -1879,7 +1907,10 @@ fn ensure_seq_at<'a>(map: &'a mut serde_yaml::Mapping, key: &str) -> &'a mut Vec
 }
 
 fn update_slide_for_new_text(slide_data: &mut Value, shape_id: &str) -> Result<()> {
-    let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+    let Some(chunks) = slide_data
+        .get_mut("chunks")
+        .and_then(|c| c.as_sequence_mut())
+    else {
         bail!("Slide YAML missing chunks");
     };
     for chunk in chunks {
@@ -1899,22 +1930,28 @@ fn update_slide_for_new_text(slide_data: &mut Value, shape_id: &str) -> Result<(
                 };
 
                 let owned = ensure_seq_at(obj_map, "ownedDrawables");
-                owned.push(parse_archive_yaml(&format!("identifier: '{}'", shape_id), "owned drawable ref")?);
+                owned.push(parse_archive_yaml(
+                    &format!("identifier: '{}'", shape_id),
+                    "owned drawable ref",
+                )?);
 
                 let z_order = ensure_seq_at(obj_map, "drawablesZOrder");
-                z_order.push(parse_archive_yaml(&format!("identifier: '{}'", shape_id), "z-order ref")?);
+                z_order.push(parse_archive_yaml(
+                    &format!("identifier: '{}'", shape_id),
+                    "z-order ref",
+                )?);
 
                 if let Some(header) = archive.get_mut("header").and_then(|h| h.as_mapping_mut()) {
                     let infos = ensure_seq_at(header, "messageInfos");
                     if infos.is_empty() {
                         infos.push(Value::Mapping(serde_yaml::Mapping::new()));
                     }
-                    if let Some(info_map) = infos
-                        .first_mut()
-                        .and_then(|v| v.as_mapping_mut())
-                    {
+                    if let Some(info_map) = infos.first_mut().and_then(|v| v.as_mapping_mut()) {
                         let refs = ensure_seq_at(info_map, "objectReferences");
-                        if !refs.iter().any(|r| value_id_string(r).as_deref() == Some(shape_id)) {
+                        if !refs
+                            .iter()
+                            .any(|r| value_id_string(r).as_deref() == Some(shape_id))
+                        {
                             refs.push(Value::String(shape_id.to_string()));
                         }
                     }
@@ -2069,7 +2106,10 @@ fn native_add_text_box(
     } else if style.chars().all(|c| c.is_ascii_digit()) {
         (style.to_string(), format!("Custom style ID {}", style))
     } else {
-        bail!("Unknown style '{}'. Use --list-styles to see options.", style);
+        bail!(
+            "Unknown style '{}'. Use --list-styles to see options.",
+            style
+        );
     };
 
     let styles = find_text_style_ids(unpacked_dir, &paragraph_style)?;
@@ -2136,13 +2176,19 @@ fn native_add_text_box(
         archives.insert(0, style_archive);
     }
 
-    let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+    let Some(chunks) = slide_data
+        .get_mut("chunks")
+        .and_then(|c| c.as_sequence_mut())
+    else {
         bail!("Slide YAML missing chunks");
     };
     if chunks.is_empty() {
         bail!("Slide YAML has no chunks");
     }
-    let Some(first_archives) = chunks[0].get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+    let Some(first_archives) = chunks[0]
+        .get_mut("archives")
+        .and_then(|a| a.as_sequence_mut())
+    else {
         bail!("Slide YAML chunk missing archives");
     };
     first_archives.extend(archives);
@@ -2226,7 +2272,11 @@ fn parse_color_json(color_str: &str) -> Result<serde_json::Value> {
 
 fn parse_gradient_colors_json(gradient: &str) -> Result<Vec<serde_json::Value>> {
     let mut colors = Vec::new();
-    for part in gradient.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()) {
+    for part in gradient
+        .split(',')
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+    {
         colors.push(parse_color_json(part)?);
     }
     if colors.len() < 2 {
@@ -2413,7 +2463,9 @@ fn find_stylesheet_id(unpacked_dir: &Path) -> Result<String> {
                 for archive in archives {
                     if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
                         for obj in objects {
-                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("TSS.StylesheetArchive") {
+                            if obj.get("_pbtype").and_then(|p| p.as_str())
+                                == Some("TSS.StylesheetArchive")
+                            {
                                 if let Some(id) = archive_id(archive) {
                                     return Ok(id);
                                 }
@@ -2438,7 +2490,9 @@ fn find_media_style_id(unpacked_dir: &Path) -> Result<String> {
                 for archive in archives {
                     if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
                         for obj in objects {
-                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("TSD.MediaStyleArchive") {
+                            if obj.get("_pbtype").and_then(|p| p.as_str())
+                                == Some("TSD.MediaStyleArchive")
+                            {
                                 if let Some(id) = archive_id(archive) {
                                     return Ok(id);
                                 }
@@ -2648,13 +2702,19 @@ fn native_add_shape(
         angle,
     )?;
 
-    let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+    let Some(chunks) = slide_data
+        .get_mut("chunks")
+        .and_then(|c| c.as_sequence_mut())
+    else {
         bail!("Slide YAML missing chunks");
     };
     if chunks.is_empty() {
         bail!("Slide YAML has no chunks");
     }
-    let Some(first_archives) = chunks[0].get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+    let Some(first_archives) = chunks[0]
+        .get_mut("archives")
+        .and_then(|a| a.as_sequence_mut())
+    else {
         bail!("Slide YAML chunk missing archives");
     };
     first_archives.extend(archives);
@@ -2677,7 +2737,10 @@ fn create_media_style_opacity_override(
     opacity: f64,
 ) -> Result<Value> {
     let mut style_archive = base_style_archive.clone();
-    if let Some(header) = style_archive.get_mut("header").and_then(|h| h.as_mapping_mut()) {
+    if let Some(header) = style_archive
+        .get_mut("header")
+        .and_then(|h| h.as_mapping_mut())
+    {
         header.insert(
             Value::String("identifier".to_string()),
             Value::String(new_style_id.to_string()),
@@ -2722,9 +2785,10 @@ struct ImageInfo {
 fn get_image_info(image_path: &Path) -> Result<ImageInfo> {
     let _ = ImageReader::open(image_path)
         .with_context(|| format!("open image {}", image_path.display()))?;
-    let (width, height) =
-        image::image_dimensions(image_path).with_context(|| format!("read dimensions {}", image_path.display()))?;
-    let bytes = std::fs::read(image_path).with_context(|| format!("read image {}", image_path.display()))?;
+    let (width, height) = image::image_dimensions(image_path)
+        .with_context(|| format!("read dimensions {}", image_path.display()))?;
+    let bytes = std::fs::read(image_path)
+        .with_context(|| format!("read image {}", image_path.display()))?;
     let digest = BASE64_STANDARD.encode(Sha1::digest(&bytes));
     Ok(ImageInfo {
         width,
@@ -2957,13 +3021,19 @@ fn native_add_image(
         archives.insert(0, style_override);
     }
 
-    let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+    let Some(chunks) = slide_data
+        .get_mut("chunks")
+        .and_then(|c| c.as_sequence_mut())
+    else {
         bail!("Slide YAML missing chunks");
     };
     if chunks.is_empty() {
         bail!("Slide YAML has no chunks");
     }
-    let Some(first_archives) = chunks[0].get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+    let Some(first_archives) = chunks[0]
+        .get_mut("archives")
+        .and_then(|a| a.as_sequence_mut())
+    else {
         bail!("Slide YAML chunk missing archives");
     };
     first_archives.extend(archives);
@@ -2977,13 +3047,7 @@ fn native_add_image(
     } else {
         Vec::new()
     };
-    update_metadata_for_text_add(
-        unpacked_dir,
-        &slide_id,
-        &new_ids,
-        &stylesheet_id,
-        &ext_refs,
-    )?;
+    update_metadata_for_text_add(unpacked_dir, &slide_id, &new_ids, &stylesheet_id, &ext_refs)?;
 
     println!(
         "✓ Image added {} as id={} at ({:.1}, {:.1}) size {:.1}x{:.1}",
@@ -3008,7 +3072,7 @@ fn run_text_find_replace(args: &TextFindReplaceArgs) -> Result<()> {
 
 fn run_text_export(args: &TextExportArgs) -> Result<()> {
     let records = native_export_text(&args.unpacked_dir)?;
-    
+
     if args.format == "csv" {
         if let Some(path) = &args.output {
             let mut f = File::create(path)?;
@@ -3028,7 +3092,7 @@ fn run_text_export(args: &TextExportArgs) -> Result<()> {
             return Ok(());
         };
     }
-    
+
     // JSON format (default)
     let json = serde_json::to_string_pretty(&records)?;
     if let Some(path) = &args.output {
@@ -3051,19 +3115,19 @@ fn native_export_text(unpacked_dir: &Path) -> Result<Vec<TextRecord>> {
     if !index_dir.exists() {
         bail!("Missing Index directory: {}", index_dir.display());
     }
-    
+
     let mut records: Vec<TextRecord> = Vec::new();
-    
+
     for entry in std::fs::read_dir(&index_dir)? {
         let entry = entry?;
         let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
             continue;
         }
-        
+
         let content = std::fs::read_to_string(&path)?;
         let data: Value = serde_yaml::from_str(&content).unwrap_or(Value::Null);
-        
+
         // Infer slide label from filename
         let filename = path.file_name().unwrap_or_default().to_string_lossy();
         let slide_label = if filename.ends_with(".iwa.yaml") {
@@ -3073,12 +3137,13 @@ fn native_export_text(unpacked_dir: &Path) -> Result<Vec<TextRecord>> {
         } else {
             filename.to_string()
         };
-        
+
         if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
             for chunk in chunks {
                 if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
                     for archive in archives {
-                        let archive_id = archive.get("header")
+                        let archive_id = archive
+                            .get("header")
                             .and_then(|h| h.get("identifier"))
                             .map(|i| match i {
                                 Value::Number(n) => n.to_string(),
@@ -3086,23 +3151,29 @@ fn native_export_text(unpacked_dir: &Path) -> Result<Vec<TextRecord>> {
                                 _ => String::new(),
                             })
                             .unwrap_or_default();
-                        
-                        if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
+
+                        if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence())
+                        {
                             for obj in objects {
-                                if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("TSWP.StorageArchive") {
+                                if obj.get("_pbtype").and_then(|p| p.as_str())
+                                    != Some("TSWP.StorageArchive")
+                                {
                                     continue;
                                 }
-                                
+
                                 // Flatten text field
-                                let text = if let Some(text_arr) = obj.get("text").and_then(|t| t.as_sequence()) {
-                                    text_arr.iter()
+                                let text = if let Some(text_arr) =
+                                    obj.get("text").and_then(|t| t.as_sequence())
+                                {
+                                    text_arr
+                                        .iter()
                                         .filter_map(|t| t.as_str())
                                         .collect::<Vec<_>>()
                                         .join("\n")
                                 } else {
                                     String::new()
                                 };
-                                
+
                                 if !text.is_empty() {
                                     records.push(TextRecord {
                                         id: archive_id.clone(),
@@ -3117,7 +3188,7 @@ fn native_export_text(unpacked_dir: &Path) -> Result<Vec<TextRecord>> {
             }
         }
     }
-    
+
     Ok(records)
 }
 
@@ -3138,7 +3209,7 @@ fn run_object_bounds(args: &ObjectBoundsArgs) -> Result<()> {
     // Native Rust implementation
     let bounds = native_get_bounds(&args.unpacked_dir)?;
     let json = serde_json::to_string_pretty(&bounds)?;
-    
+
     if let Some(output) = &args.output {
         std::fs::write(output, &json)?;
         println!("Wrote bounds to {}", output.display());
@@ -3165,6 +3236,72 @@ fn archive_id(archive: &Value) -> Option<String> {
         .get("header")
         .and_then(|h| h.get("identifier"))
         .and_then(value_id_string)
+}
+
+fn mapping_get_mut<'a>(value: &'a mut Value, key: &str) -> Option<&'a mut Value> {
+    value
+        .as_mapping_mut()?
+        .get_mut(Value::String(key.to_string()))
+}
+
+fn parse_u64_string_or_number(value: &Value) -> Option<u64> {
+    match value {
+        Value::Number(n) => n.as_u64(),
+        Value::String(s) => s.parse::<u64>().ok(),
+        _ => None,
+    }
+}
+
+fn make_identifier_ref(id: &str) -> Value {
+    let mut m = serde_yaml::Mapping::new();
+    m.insert(
+        Value::String("identifier".to_string()),
+        Value::String(id.to_string()),
+    );
+    Value::Mapping(m)
+}
+
+fn make_uuid_value() -> Value {
+    let (lower, upper) = generate_uuid_pair();
+    let mut uuid_map = serde_yaml::Mapping::new();
+    uuid_map.insert(Value::String("lower".to_string()), Value::String(lower));
+    uuid_map.insert(Value::String("upper".to_string()), Value::String(upper));
+    Value::Mapping(uuid_map)
+}
+
+fn rewrite_identifiers_recursive(value: &mut Value, id_map: &HashMap<String, String>) {
+    match value {
+        Value::Mapping(map) => {
+            if let Some(id_value) = map.get_mut(Value::String("identifier".to_string()))
+                && let Some(old_id) = value_id_string(id_value)
+                && let Some(new_id) = id_map.get(&old_id)
+            {
+                *id_value = Value::String(new_id.clone());
+            }
+            for v in map.values_mut() {
+                rewrite_identifiers_recursive(v, id_map);
+            }
+        }
+        Value::Sequence(seq) => {
+            for item in seq.iter_mut() {
+                match item {
+                    Value::String(s) => {
+                        if let Some(new_id) = id_map.get(s) {
+                            *s = new_id.clone();
+                        }
+                    }
+                    Value::Number(n) => {
+                        let old_id = n.to_string();
+                        if let Some(new_id) = id_map.get(&old_id) {
+                            *item = Value::String(new_id.clone());
+                        }
+                    }
+                    _ => rewrite_identifiers_recursive(item, id_map),
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 fn sortable_id_key(id: &str) -> (u8, u64, &str) {
@@ -3285,18 +3422,26 @@ fn native_find_replace_text(
         let mut file_changed = false;
         if let Some(chunks) = data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
             for chunk in chunks {
-                if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
+                if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut())
+                {
                     for archive in archives {
-                        if let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) {
+                        if let Some(objects) =
+                            archive.get_mut("objects").and_then(|o| o.as_sequence_mut())
+                        {
                             for obj in objects {
-                                if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("TSWP.StorageArchive") {
+                                if obj.get("_pbtype").and_then(|p| p.as_str())
+                                    != Some("TSWP.StorageArchive")
+                                {
                                     continue;
                                 }
                                 storage_scanned += 1;
-                                let Some(text_list) = obj.get_mut("text").and_then(|t| t.as_sequence_mut()) else {
+                                let Some(text_list) =
+                                    obj.get_mut("text").and_then(|t| t.as_sequence_mut())
+                                else {
                                     continue;
                                 };
-                                let replaced = replace_in_storage_text_list(text_list, find, replace);
+                                let replaced =
+                                    replace_in_storage_text_list(text_list, find, replace);
                                 if replaced > 0 {
                                     file_changed = true;
                                     storage_changed += 1;
@@ -3366,7 +3511,8 @@ fn native_delete_object(unpacked_dir: &Path, target_id: &str) -> Result<()> {
                         continue;
                     };
                     for msg in message_infos {
-                        let Some(refs) = msg.get("objectReferences").and_then(|r| r.as_sequence()) else {
+                        let Some(refs) = msg.get("objectReferences").and_then(|r| r.as_sequence())
+                        else {
                             continue;
                         };
                         for r in refs {
@@ -3409,7 +3555,10 @@ fn native_delete_object(unpacked_dir: &Path, target_id: &str) -> Result<()> {
         let slide_obj = find_slide_archive(&mut slide_data)
             .ok_or_else(|| anyhow::anyhow!("No SlideArchive found"))?;
 
-        if let Some(owned) = slide_obj.get_mut("ownedDrawables").and_then(|o| o.as_sequence_mut()) {
+        if let Some(owned) = slide_obj
+            .get_mut("ownedDrawables")
+            .and_then(|o| o.as_sequence_mut())
+        {
             owned.retain(|item| {
                 item.get("identifier")
                     .and_then(value_id_string)
@@ -3417,7 +3566,10 @@ fn native_delete_object(unpacked_dir: &Path, target_id: &str) -> Result<()> {
                     .unwrap_or(true)
             });
         }
-        if let Some(z_order) = slide_obj.get_mut("drawablesZOrder").and_then(|z| z.as_sequence_mut()) {
+        if let Some(z_order) = slide_obj
+            .get_mut("drawablesZOrder")
+            .and_then(|z| z.as_sequence_mut())
+        {
             z_order.retain(|item| {
                 item.get("identifier")
                     .and_then(value_id_string)
@@ -3428,7 +3580,10 @@ fn native_delete_object(unpacked_dir: &Path, target_id: &str) -> Result<()> {
     }
 
     let mut removed_refs = 0usize;
-    if let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+    if let Some(chunks) = slide_data
+        .get_mut("chunks")
+        .and_then(|c| c.as_sequence_mut())
+    {
         for chunk in chunks.iter_mut() {
             if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
                 for archive in archives.iter_mut() {
@@ -3438,7 +3593,10 @@ fn native_delete_object(unpacked_dir: &Path, target_id: &str) -> Result<()> {
                         .and_then(|m| m.as_sequence_mut())
                     {
                         for msg in message_infos.iter_mut() {
-                            let Some(refs) = msg.get_mut("objectReferences").and_then(|r| r.as_sequence_mut()) else {
+                            let Some(refs) = msg
+                                .get_mut("objectReferences")
+                                .and_then(|r| r.as_sequence_mut())
+                            else {
                                 continue;
                             };
                             let before = refs.len();
@@ -3464,7 +3622,10 @@ fn native_delete_object(unpacked_dir: &Path, target_id: &str) -> Result<()> {
     }
 
     let mut removed_archives = 0usize;
-    if let Some(chunks) = slide_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+    if let Some(chunks) = slide_data
+        .get_mut("chunks")
+        .and_then(|c| c.as_sequence_mut())
+    {
         for chunk in chunks.iter_mut() {
             if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
                 let before = archives.len();
@@ -3515,25 +3676,28 @@ fn native_move_object(
     let slide_path = std::fs::read_dir(&index_dir)?
         .filter_map(|e| e.ok())
         .map(|e| e.path())
-        .find(|p| p.file_name()
-            .and_then(|n| n.to_str())
-            .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
-            .unwrap_or(false))
+        .find(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
+                .unwrap_or(false)
+        })
         .ok_or_else(|| anyhow::anyhow!("No slide file found"))?;
-    
+
     let content = std::fs::read_to_string(&slide_path)?;
     let mut data: Value = serde_yaml::from_str(&content)?;
-    
+
     let obj_id_int: Option<i64> = obj_id.parse().ok();
     let mut found = false;
     let mut old_pos = (0.0, 0.0);
     let mut new_pos = (0.0, 0.0);
-    
+
     if let Some(chunks) = data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
         for chunk in chunks {
             if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
                 for archive in archives {
-                    let matches = archive.get("header")
+                    let matches = archive
+                        .get("header")
                         .and_then(|h| h.get("identifier"))
                         .map(|i| match i {
                             Value::Number(n) => n.as_i64() == obj_id_int,
@@ -3541,29 +3705,34 @@ fn native_move_object(
                             _ => false,
                         })
                         .unwrap_or(false);
-                    
+
                     if !matches {
                         continue;
                     }
-                    
-                    if let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) {
+
+                    if let Some(objects) =
+                        archive.get_mut("objects").and_then(|o| o.as_sequence_mut())
+                    {
                         for obj in objects {
                             // Find geometry (handles nesting)
-                            let geometry = if let Some(g) = obj.get_mut("super")
-                                .and_then(|s| s.get_mut("geometry")) {
+                            let geometry = if let Some(g) =
+                                obj.get_mut("super").and_then(|s| s.get_mut("geometry"))
+                            {
                                 Some(g)
                             } else if let Some(g) = obj.get_mut("geometry") {
                                 Some(g)
                             } else {
                                 None
                             };
-                            
+
                             if let Some(geom) = geometry {
                                 if let Some(pos) = geom.get_mut("position") {
-                                    let old_x = pos.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                                    let old_y = pos.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                    let old_x =
+                                        pos.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                    let old_y =
+                                        pos.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
                                     old_pos = (old_x, old_y);
-                                    
+
                                     // Calculate new position
                                     let new_x = if let Some(abs_x) = x {
                                         abs_x
@@ -3572,7 +3741,7 @@ fn native_move_object(
                                     } else {
                                         old_x
                                     };
-                                    
+
                                     let new_y = if let Some(abs_y) = y {
                                         abs_y
                                     } else if let Some(delta_y) = dy {
@@ -3580,9 +3749,9 @@ fn native_move_object(
                                     } else {
                                         old_y
                                     };
-                                    
+
                                     new_pos = (new_x, new_y);
-                                    
+
                                     // Update position
                                     if let Some(pos_map) = pos.as_mapping_mut() {
                                         pos_map.insert(
@@ -3594,7 +3763,7 @@ fn native_move_object(
                                             Value::Number(new_y.into()),
                                         );
                                     }
-                                    
+
                                     found = true;
                                 }
                             }
@@ -3604,17 +3773,19 @@ fn native_move_object(
             }
         }
     }
-    
+
     if !found {
         bail!("Object {} not found or has no geometry", obj_id);
     }
-    
+
     // Write back
     let yaml_str = serde_yaml::to_string(&data)?;
     std::fs::write(&slide_path, yaml_str)?;
-    
-    println!("✓ Moved {}: ({:.1}, {:.1}) → ({:.1}, {:.1})", 
-             obj_id, old_pos.0, old_pos.1, new_pos.0, new_pos.1);
+
+    println!(
+        "✓ Moved {}: ({:.1}, {:.1}) → ({:.1}, {:.1})",
+        obj_id, old_pos.0, old_pos.1, new_pos.0, new_pos.1
+    );
     Ok(())
 }
 
@@ -3640,59 +3811,67 @@ fn native_resize_object(
     let slide_path = std::fs::read_dir(&index_dir)?
         .filter_map(|e| e.ok())
         .map(|e| e.path())
-        .find(|p| p.file_name()
-            .and_then(|n| n.to_str())
-            .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
-            .unwrap_or(false))
+        .find(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
+                .unwrap_or(false)
+        })
         .ok_or_else(|| anyhow::anyhow!("No slide file found"))?;
-    
+
     let content = std::fs::read_to_string(&slide_path)?;
     let mut data: Value = serde_yaml::from_str(&content)?;
-    
+
     // Find object by ID and resize
     let obj_id_int: Option<i64> = obj_id.parse().ok();
     let mut found = false;
     let mut old_size = (0.0, 0.0);
     let mut new_size = (0.0, 0.0);
-    
+
     if let Some(chunks) = data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
         for chunk in chunks {
             if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
                 for archive in archives {
                     // Check if this archive matches the ID
-                    let matches = archive.get("header")
+                    let matches = archive
+                        .get("header")
                         .and_then(|h| h.get("identifier"))
-                        .map(|i| {
-                            match i {
-                                Value::Number(n) => n.as_i64() == obj_id_int,
-                                Value::String(s) => s == obj_id,
-                                _ => false,
-                            }
+                        .map(|i| match i {
+                            Value::Number(n) => n.as_i64() == obj_id_int,
+                            Value::String(s) => s == obj_id,
+                            _ => false,
                         })
                         .unwrap_or(false);
-                    
+
                     if !matches {
                         continue;
                     }
-                    
-                    if let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) {
+
+                    if let Some(objects) =
+                        archive.get_mut("objects").and_then(|o| o.as_sequence_mut())
+                    {
                         for obj in objects {
                             // Find geometry (handles nesting)
-                            let geometry = if let Some(g) = obj.get_mut("super")
-                                .and_then(|s| s.get_mut("geometry")) {
+                            let geometry = if let Some(g) =
+                                obj.get_mut("super").and_then(|s| s.get_mut("geometry"))
+                            {
                                 Some(g)
                             } else if let Some(g) = obj.get_mut("geometry") {
                                 Some(g)
                             } else {
                                 None
                             };
-                            
+
                             if let Some(geom) = geometry {
                                 if let Some(size) = geom.get_mut("size") {
-                                    let old_w = size.get("width").and_then(|v| v.as_f64()).unwrap_or(100.0);
-                                    let old_h = size.get("height").and_then(|v| v.as_f64()).unwrap_or(100.0);
+                                    let old_w =
+                                        size.get("width").and_then(|v| v.as_f64()).unwrap_or(100.0);
+                                    let old_h = size
+                                        .get("height")
+                                        .and_then(|v| v.as_f64())
+                                        .unwrap_or(100.0);
                                     old_size = (old_w, old_h);
-                                    
+
                                     // Calculate new size
                                     let (new_w, new_h) = if let Some(s) = scale {
                                         (old_w * s, old_h * s)
@@ -3700,7 +3879,7 @@ fn native_resize_object(
                                         (width.unwrap_or(old_w), height.unwrap_or(old_h))
                                     };
                                     new_size = (new_w, new_h);
-                                    
+
                                     // Update size
                                     if let Some(size_map) = size.as_mapping_mut() {
                                         size_map.insert(
@@ -3712,11 +3891,11 @@ fn native_resize_object(
                                             Value::Number(new_h.into()),
                                         );
                                     }
-                                    
+
                                     found = true;
                                 }
                             }
-                            
+
                             // Update pathsource.bezierPathSource.naturalSize if exists
                             if found {
                                 if let Some(ps) = obj.get_mut("pathsource") {
@@ -3742,17 +3921,19 @@ fn native_resize_object(
             }
         }
     }
-    
+
     if !found {
         bail!("Object {} not found or has no geometry", obj_id);
     }
-    
+
     // Write back
     let yaml_str = serde_yaml::to_string(&data)?;
     std::fs::write(&slide_path, yaml_str)?;
-    
-    println!("✓ Resized {}: {:.0}x{:.0} → {:.0}x{:.0}", 
-             obj_id, old_size.0, old_size.1, new_size.0, new_size.1);
+
+    println!(
+        "✓ Resized {}: {:.0}x{:.0} → {:.0}x{:.0}",
+        obj_id, old_size.0, old_size.1, new_size.0, new_size.1
+    );
     Ok(())
 }
 
@@ -3773,9 +3954,13 @@ fn find_slide_archive(data: &mut Value) -> Option<&mut Value> {
         for chunk in chunks {
             if let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) {
                 for archive in archives {
-                    if let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) {
+                    if let Some(objects) =
+                        archive.get_mut("objects").and_then(|o| o.as_sequence_mut())
+                    {
                         for obj in objects {
-                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("KN.SlideArchive") {
+                            if obj.get("_pbtype").and_then(|p| p.as_str())
+                                == Some("KN.SlideArchive")
+                            {
                                 return Some(obj);
                             }
                         }
@@ -3800,27 +3985,36 @@ fn native_reorder_objects(
     let slide_path = std::fs::read_dir(&index_dir)?
         .filter_map(|e| e.ok())
         .map(|e| e.path())
-        .find(|p| p.file_name()
-            .and_then(|n| n.to_str())
-            .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
-            .unwrap_or(false))
+        .find(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.starts_with("Slide-") && n.ends_with(".yaml"))
+                .unwrap_or(false)
+        })
         .ok_or_else(|| anyhow::anyhow!("No slide file found"))?;
-    
+
     let content = std::fs::read_to_string(&slide_path)?;
     let mut data: Value = serde_yaml::from_str(&content)?;
-    
+
     // List mode
     if list || (obj_id.is_none() && swap.is_none()) {
         let slide_obj = find_slide_archive(&mut data)
             .ok_or_else(|| anyhow::anyhow!("No SlideArchive found"))?;
-        
-        if let Some(z_order) = slide_obj.get("drawablesZOrder").and_then(|z| z.as_sequence()) {
-            println!("Objects in z-order (0=back, {}=front):\n", z_order.len().saturating_sub(1));
+
+        if let Some(z_order) = slide_obj
+            .get("drawablesZOrder")
+            .and_then(|z| z.as_sequence())
+        {
+            println!(
+                "Objects in z-order (0=back, {}=front):\n",
+                z_order.len().saturating_sub(1)
+            );
             println!("{:<6} {:<12} Type", "Index", "ID");
             println!("{}", "-".repeat(40));
-            
+
             for (i, item) in z_order.iter().enumerate() {
-                let id = item.get("identifier")
+                let id = item
+                    .get("identifier")
                     .map(|v| match v {
                         Value::Number(n) => n.to_string(),
                         Value::String(s) => s.clone(),
@@ -3832,7 +4026,7 @@ fn native_reorder_objects(
         }
         return Ok(());
     }
-    
+
     // Swap mode
     if let Some(ids) = swap {
         if ids.len() != 2 {
@@ -3840,30 +4034,41 @@ fn native_reorder_objects(
         }
         let slide_obj = find_slide_archive(&mut data)
             .ok_or_else(|| anyhow::anyhow!("No SlideArchive found"))?;
-        
-        if let Some(z_order) = slide_obj.get_mut("drawablesZOrder").and_then(|z| z.as_sequence_mut()) {
+
+        if let Some(z_order) = slide_obj
+            .get_mut("drawablesZOrder")
+            .and_then(|z| z.as_sequence_mut())
+        {
             let mut idx1: Option<usize> = None;
             let mut idx2: Option<usize> = None;
-            
+
             for (i, item) in z_order.iter().enumerate() {
-                let id = item.get("identifier")
+                let id = item
+                    .get("identifier")
                     .map(|v| match v {
                         Value::Number(n) => n.to_string(),
                         Value::String(s) => s.clone(),
                         _ => String::new(),
                     })
                     .unwrap_or_default();
-                
-                if id == ids[0] { idx1 = Some(i); }
-                if id == ids[1] { idx2 = Some(i); }
+
+                if id == ids[0] {
+                    idx1 = Some(i);
+                }
+                if id == ids[1] {
+                    idx2 = Some(i);
+                }
             }
-            
+
             match (idx1, idx2) {
                 (Some(i1), Some(i2)) => {
                     z_order.swap(i1, i2);
                     let yaml_str = serde_yaml::to_string(&data)?;
                     std::fs::write(&slide_path, yaml_str)?;
-                    println!("✓ Swapped {} (now at {}) and {} (now at {})", ids[0], i2, ids[1], i1);
+                    println!(
+                        "✓ Swapped {} (now at {}) and {} (now at {})",
+                        ids[0], i2, ids[1], i1
+                    );
                 }
                 (None, _) => bail!("Object {} not found", ids[0]),
                 (_, None) => bail!("Object {} not found", ids[1]),
@@ -3871,17 +4076,21 @@ fn native_reorder_objects(
         }
         return Ok(());
     }
-    
+
     // Move mode (requires obj_id)
     let target_id = obj_id.ok_or_else(|| anyhow::anyhow!("--id required for move operations"))?;
-    let slide_obj = find_slide_archive(&mut data)
-        .ok_or_else(|| anyhow::anyhow!("No SlideArchive found"))?;
-    
-    if let Some(z_order) = slide_obj.get_mut("drawablesZOrder").and_then(|z| z.as_sequence_mut()) {
+    let slide_obj =
+        find_slide_archive(&mut data).ok_or_else(|| anyhow::anyhow!("No SlideArchive found"))?;
+
+    if let Some(z_order) = slide_obj
+        .get_mut("drawablesZOrder")
+        .and_then(|z| z.as_sequence_mut())
+    {
         // Find object index
         let mut found_idx: Option<usize> = None;
         for (i, item) in z_order.iter().enumerate() {
-            let id = item.get("identifier")
+            let id = item
+                .get("identifier")
                 .map(|v| match v {
                     Value::Number(n) => n.to_string(),
                     Value::String(s) => s.clone(),
@@ -3893,10 +4102,11 @@ fn native_reorder_objects(
                 break;
             }
         }
-        
-        let idx = found_idx.ok_or_else(|| anyhow::anyhow!("Object {} not found in z-order", target_id))?;
+
+        let idx = found_idx
+            .ok_or_else(|| anyhow::anyhow!("Object {} not found in z-order", target_id))?;
         let item = z_order.remove(idx);
-        
+
         let new_idx = if to_front {
             z_order.len()
         } else if to_back {
@@ -3906,16 +4116,22 @@ fn native_reorder_objects(
         } else {
             bail!("Specify --to-front, --to-back, or --index");
         };
-        
+
         z_order.insert(new_idx, item);
-        
+
         let yaml_str = serde_yaml::to_string(&data)?;
         std::fs::write(&slide_path, yaml_str)?;
-        
-        let action = if to_front { "front" } else if to_back { "back" } else { "index" };
+
+        let action = if to_front {
+            "front"
+        } else if to_back {
+            "back"
+        } else {
+            "index"
+        };
         println!("✓ Moved {} to {} (index {})", target_id, action, new_idx);
     }
-    
+
     Ok(())
 }
 
@@ -3925,6 +4141,10 @@ fn run_slide_inspect(args: &SlideInspectArgs) -> Result<()> {
 
 fn run_slide_list(args: &SlideListArgs) -> Result<()> {
     native_list_slides(&args.unpacked_dir)
+}
+
+fn run_slide_duplicate(args: &SlideDuplicateArgs) -> Result<()> {
+    native_duplicate_slide(&args.unpacked_dir, args.source, args.position)
 }
 
 fn native_list_slides(unpacked_dir: &Path) -> Result<()> {
@@ -3955,11 +4175,14 @@ fn native_list_slides(unpacked_dir: &Path) -> Result<()> {
                         let Some(id) = archive_id(archive) else {
                             continue;
                         };
-                        let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) else {
+                        let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence())
+                        else {
                             continue;
                         };
                         for obj in objects {
-                            if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("KN.SlideArchive") {
+                            if obj.get("_pbtype").and_then(|p| p.as_str())
+                                != Some("KN.SlideArchive")
+                            {
                                 continue;
                             }
                             let drawable_count = obj
@@ -3979,35 +4202,493 @@ fn native_list_slides(unpacked_dir: &Path) -> Result<()> {
     Ok(())
 }
 
+fn native_duplicate_slide(
+    unpacked_dir: &Path,
+    source_index: usize,
+    position: Option<usize>,
+) -> Result<()> {
+    let doc_path = unpacked_dir.join("Index/Document.iwa.yaml");
+    let meta_path = unpacked_dir.join("Index/Metadata.iwa.yaml");
+    if !doc_path.exists() {
+        bail!("Missing {}", doc_path.display());
+    }
+    if !meta_path.exists() {
+        bail!("Missing {}", meta_path.display());
+    }
+
+    let doc_raw = std::fs::read_to_string(&doc_path)?;
+    let mut doc_data: Value = serde_yaml::from_str(&doc_raw)?;
+
+    // Resolve source node ID from ShowArchive slideTree order.
+    let mut slide_node_ids: Vec<String> = Vec::new();
+    if let Some(chunks) = doc_data.get("chunks").and_then(|c| c.as_sequence()) {
+        'outer: for chunk in chunks {
+            let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) else {
+                continue;
+            };
+            for archive in archives {
+                let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) else {
+                    continue;
+                };
+                for obj in objects {
+                    if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("KN.ShowArchive") {
+                        continue;
+                    }
+                    if let Some(slides) = obj
+                        .get("slideTree")
+                        .and_then(|s| s.get("slides"))
+                        .and_then(|s| s.as_sequence())
+                    {
+                        for slide_ref in slides {
+                            if let Some(id) = slide_ref.get("identifier").and_then(value_id_string)
+                            {
+                                slide_node_ids.push(id);
+                            }
+                        }
+                    }
+                    break 'outer;
+                }
+            }
+        }
+    }
+
+    if slide_node_ids.is_empty() {
+        bail!("No slides found in KN.ShowArchive.slideTree");
+    }
+    if source_index == 0 || source_index > slide_node_ids.len() {
+        bail!(
+            "Invalid --source {} (valid range: 1..={})",
+            source_index,
+            slide_node_ids.len()
+        );
+    }
+    let source_node_id = slide_node_ids[source_index - 1].clone();
+
+    // Resolve source slide ID from source node archive.
+    let mut source_node_archive: Option<Value> = None;
+    let mut source_slide_id: Option<String> = None;
+    if let Some(chunks) = doc_data.get("chunks").and_then(|c| c.as_sequence()) {
+        'outer2: for chunk in chunks {
+            let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) else {
+                continue;
+            };
+            for archive in archives {
+                if archive_id(archive).as_deref() != Some(source_node_id.as_str()) {
+                    continue;
+                }
+                source_node_archive = Some(archive.clone());
+                if let Some(node_obj) = archive
+                    .get("objects")
+                    .and_then(|o| o.as_sequence())
+                    .and_then(|o| o.first())
+                {
+                    source_slide_id = node_obj
+                        .get("slide")
+                        .and_then(|s| s.get("identifier"))
+                        .and_then(value_id_string);
+                }
+                break 'outer2;
+            }
+        }
+    }
+    let Some(source_node_archive) = source_node_archive else {
+        bail!("Source SlideNodeArchive {} not found", source_node_id);
+    };
+    let Some(source_slide_id) = source_slide_id else {
+        bail!("Source node {} missing slide identifier", source_node_id);
+    };
+
+    let source_slide_path = unpacked_dir.join(format!("Index/Slide-{}.iwa.yaml", source_slide_id));
+    if !source_slide_path.exists() {
+        bail!("Source slide file missing: {}", source_slide_path.display());
+    }
+    let source_slide_raw = std::fs::read_to_string(&source_slide_path)?;
+    let source_slide_data: Value = serde_yaml::from_str(&source_slide_raw)?;
+
+    let mut source_slide_archive_ids: Vec<String> = Vec::new();
+    if let Some(chunks) = source_slide_data
+        .get("chunks")
+        .and_then(|c| c.as_sequence())
+    {
+        for chunk in chunks {
+            let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) else {
+                continue;
+            };
+            for archive in archives {
+                if let Some(id) = archive_id(archive) {
+                    source_slide_archive_ids.push(id);
+                }
+            }
+        }
+    }
+    if source_slide_archive_ids.is_empty() {
+        bail!("No archives found in {}", source_slide_path.display());
+    }
+
+    // Build ID map.
+    let max_id = find_max_archive_id(unpacked_dir)?;
+    let mut id_map: HashMap<String, String> = HashMap::new();
+    let mut next_id = max_id + 1;
+    id_map.insert(source_node_id.clone(), next_id.to_string());
+    let new_node_id = next_id.to_string();
+    next_id += 1;
+    for old_id in &source_slide_archive_ids {
+        id_map.insert(old_id.clone(), next_id.to_string());
+        next_id += 1;
+    }
+    let Some(new_slide_id) = id_map.get(&source_slide_id).cloned() else {
+        bail!("Failed to map source slide id {}", source_slide_id);
+    };
+
+    // Clone + rewrite source node archive.
+    let mut new_node_archive = source_node_archive.clone();
+    if let Some(header_map) =
+        mapping_get_mut(&mut new_node_archive, "header").and_then(|h| h.as_mapping_mut())
+    {
+        header_map.insert(
+            Value::String("identifier".to_string()),
+            Value::String(new_node_id.clone()),
+        );
+    }
+    rewrite_identifiers_recursive(&mut new_node_archive, &id_map);
+
+    // Clone + rewrite source slide file.
+    let mut new_slide_data = source_slide_data.clone();
+    rewrite_identifiers_recursive(&mut new_slide_data, &id_map);
+
+    // Update Document.iwa: append node archive + slide ref + show message refs.
+    let Some(doc_chunks) = doc_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) else {
+        bail!("Document missing chunks");
+    };
+    if doc_chunks.is_empty() {
+        bail!("Document has no chunks");
+    }
+    let Some(doc_archives) = doc_chunks[0]
+        .get_mut("archives")
+        .and_then(|a| a.as_sequence_mut())
+    else {
+        bail!("Document first chunk missing archives");
+    };
+    doc_archives.push(new_node_archive);
+
+    let mut show_updated = false;
+    for chunk in doc_chunks.iter_mut() {
+        let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+            continue;
+        };
+        for archive in archives.iter_mut() {
+            let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) else {
+                continue;
+            };
+            for obj in objects.iter_mut() {
+                if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("KN.ShowArchive") {
+                    continue;
+                }
+                let Some(obj_map) = obj.as_mapping_mut() else {
+                    continue;
+                };
+                let slide_tree_value = obj_map
+                    .entry(Value::String("slideTree".to_string()))
+                    .or_insert_with(|| Value::Mapping(serde_yaml::Mapping::new()));
+                let Some(slide_tree_map) = slide_tree_value.as_mapping_mut() else {
+                    bail!("KN.ShowArchive.slideTree is not a mapping");
+                };
+                let slides_value = slide_tree_map
+                    .entry(Value::String("slides".to_string()))
+                    .or_insert_with(|| Value::Sequence(Vec::new()));
+                let Some(slides_seq) = slides_value.as_sequence_mut() else {
+                    bail!("KN.ShowArchive.slideTree.slides is not a sequence");
+                };
+
+                let mut insert_pos = position
+                    .map(|p| p.saturating_sub(1))
+                    .unwrap_or(source_index);
+                if insert_pos > slides_seq.len() {
+                    insert_pos = slides_seq.len();
+                }
+                slides_seq.insert(insert_pos, make_identifier_ref(&new_node_id));
+
+                if let Some(header_map) = archive.get_mut("header").and_then(|h| h.as_mapping_mut())
+                    && let Some(msg_infos) = header_map
+                        .get_mut(Value::String("messageInfos".to_string()))
+                        .and_then(|v| v.as_sequence_mut())
+                {
+                    for msg in msg_infos {
+                        let Some(msg_map) = msg.as_mapping_mut() else {
+                            continue;
+                        };
+                        let refs = msg_map
+                            .entry(Value::String("objectReferences".to_string()))
+                            .or_insert_with(|| Value::Sequence(Vec::new()));
+                        let Some(ref_seq) = refs.as_sequence_mut() else {
+                            continue;
+                        };
+                        let has_source = ref_seq.iter().any(|v| {
+                            value_id_string(v).as_deref() == Some(source_node_id.as_str())
+                        });
+                        let has_new = ref_seq
+                            .iter()
+                            .any(|v| value_id_string(v).as_deref() == Some(new_node_id.as_str()));
+                        if has_source && !has_new {
+                            ref_seq.push(Value::String(new_node_id.clone()));
+                        }
+                    }
+                }
+                show_updated = true;
+                break;
+            }
+            if show_updated {
+                break;
+            }
+        }
+        if show_updated {
+            break;
+        }
+    }
+    if !show_updated {
+        bail!("Could not find KN.ShowArchive to update");
+    }
+
+    // Update Metadata.iwa with duplicated component + Document registration.
+    let meta_raw = std::fs::read_to_string(&meta_path)?;
+    let mut meta_data: Value = serde_yaml::from_str(&meta_raw)?;
+    let Some(meta_chunks) = meta_data
+        .get_mut("chunks")
+        .and_then(|c| c.as_sequence_mut())
+    else {
+        bail!("Metadata missing chunks");
+    };
+
+    let mut pkg_meta_updated = false;
+    for chunk in meta_chunks.iter_mut() {
+        let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+            continue;
+        };
+        for archive in archives.iter_mut() {
+            let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) else {
+                continue;
+            };
+            for obj in objects.iter_mut() {
+                if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("TSP.PackageMetadata") {
+                    continue;
+                }
+                let Some(pkg_map) = obj.as_mapping_mut() else {
+                    continue;
+                };
+
+                let components = pkg_map
+                    .entry(Value::String("components".to_string()))
+                    .or_insert_with(|| Value::Sequence(Vec::new()));
+                let Some(components_seq) = components.as_sequence_mut() else {
+                    bail!("Metadata components is not a sequence");
+                };
+
+                let source_component = components_seq.iter().find(|comp| {
+                    comp.get("identifier").and_then(value_id_string).as_deref()
+                        == Some(source_slide_id.as_str())
+                });
+                let Some(source_component) = source_component else {
+                    bail!(
+                        "Could not find source slide component {} in Metadata",
+                        source_slide_id
+                    );
+                };
+
+                let mut new_component = source_component.clone();
+                if let Some(comp_map) = new_component.as_mapping_mut() {
+                    comp_map.insert(
+                        Value::String("identifier".to_string()),
+                        Value::String(new_slide_id.clone()),
+                    );
+                    comp_map.insert(
+                        Value::String("locator".to_string()),
+                        Value::String(format!("Slide-{}", new_slide_id)),
+                    );
+
+                    // Remap object IDs and issue fresh UUIDs.
+                    let uuid_entries = comp_map
+                        .entry(Value::String("objectUuidMapEntries".to_string()))
+                        .or_insert_with(|| Value::Sequence(Vec::new()));
+                    if let Some(uuid_seq) = uuid_entries.as_sequence_mut() {
+                        for entry in uuid_seq {
+                            let Some(entry_map) = entry.as_mapping_mut() else {
+                                continue;
+                            };
+                            if let Some(id_value) =
+                                entry_map.get_mut(Value::String("identifier".to_string()))
+                                && let Some(old_id) = value_id_string(id_value)
+                                && let Some(new_id) = id_map.get(&old_id)
+                            {
+                                *id_value = Value::String(new_id.clone());
+                            }
+                            entry_map.insert(Value::String("uuid".to_string()), make_uuid_value());
+                        }
+                    }
+
+                    // Remap external object refs when present.
+                    if let Some(ext_seq) = comp_map
+                        .get_mut(Value::String("externalReferences".to_string()))
+                        .and_then(|v| v.as_sequence_mut())
+                    {
+                        for ext in ext_seq {
+                            let Some(ext_map) = ext.as_mapping_mut() else {
+                                continue;
+                            };
+                            if let Some(obj_id_value) =
+                                ext_map.get_mut(Value::String("objectIdentifier".to_string()))
+                            {
+                                if let Some(old_obj_id) = value_id_string(obj_id_value) {
+                                    if old_obj_id.is_empty() {
+                                        ext_map
+                                            .remove(Value::String("objectIdentifier".to_string()));
+                                    } else if let Some(new_obj_id) = id_map.get(&old_obj_id) {
+                                        *obj_id_value = Value::String(new_obj_id.clone());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                components_seq.push(new_component);
+
+                // Document component must register new node UUID and new slide external reference.
+                if let Some(doc_component) = components_seq.iter_mut().find(|comp| {
+                    comp.get("preferredLocator")
+                        .and_then(|v| v.as_str())
+                        .is_some_and(|s| s == "Document")
+                        || comp.get("identifier").and_then(value_id_string).as_deref() == Some("1")
+                }) && let Some(doc_map) = doc_component.as_mapping_mut()
+                {
+                    let doc_uuid_entries = doc_map
+                        .entry(Value::String("objectUuidMapEntries".to_string()))
+                        .or_insert_with(|| Value::Sequence(Vec::new()));
+                    if let Some(uuid_seq) = doc_uuid_entries.as_sequence_mut() {
+                        let exists = uuid_seq.iter().any(|entry| {
+                            entry.get("identifier").and_then(value_id_string).as_deref()
+                                == Some(new_node_id.as_str())
+                        });
+                        if !exists {
+                            let mut entry = serde_yaml::Mapping::new();
+                            entry.insert(
+                                Value::String("identifier".to_string()),
+                                Value::String(new_node_id.clone()),
+                            );
+                            entry.insert(Value::String("uuid".to_string()), make_uuid_value());
+                            uuid_seq.push(Value::Mapping(entry));
+                        }
+                    }
+
+                    let doc_ext_refs = doc_map
+                        .entry(Value::String("externalReferences".to_string()))
+                        .or_insert_with(|| Value::Sequence(Vec::new()));
+                    if let Some(ext_seq) = doc_ext_refs.as_sequence_mut() {
+                        let exists = ext_seq.iter().any(|entry| {
+                            entry
+                                .get("componentIdentifier")
+                                .and_then(value_id_string)
+                                .as_deref()
+                                == Some(new_slide_id.as_str())
+                        });
+                        if !exists {
+                            let mut ref_map = serde_yaml::Mapping::new();
+                            ref_map.insert(
+                                Value::String("componentIdentifier".to_string()),
+                                Value::String(new_slide_id.clone()),
+                            );
+                            ext_seq.push(Value::Mapping(ref_map));
+                        }
+                    }
+                }
+
+                let mapped_max = id_map
+                    .values()
+                    .filter_map(|v| v.parse::<u64>().ok())
+                    .max()
+                    .unwrap_or(0);
+                let current_last = pkg_map
+                    .get(Value::String("lastObjectIdentifier".to_string()))
+                    .and_then(parse_u64_string_or_number)
+                    .unwrap_or(0);
+                let final_last = current_last.max(mapped_max);
+                pkg_map.insert(
+                    Value::String("lastObjectIdentifier".to_string()),
+                    Value::String(final_last.to_string()),
+                );
+
+                pkg_meta_updated = true;
+                break;
+            }
+            if pkg_meta_updated {
+                break;
+            }
+        }
+        if pkg_meta_updated {
+            break;
+        }
+    }
+    if !pkg_meta_updated {
+        bail!("Could not update TSP.PackageMetadata");
+    }
+
+    let insert_pos = position
+        .map(|p| p.saturating_sub(1))
+        .unwrap_or(source_index);
+    let human_insert_pos = insert_pos + 1;
+
+    let doc_out = serde_yaml::to_string(&doc_data)?;
+    std::fs::write(&doc_path, doc_out)?;
+    let new_slide_path = unpacked_dir.join(format!("Index/Slide-{}.iwa.yaml", new_slide_id));
+    let new_slide_out = serde_yaml::to_string(&new_slide_data)?;
+    std::fs::write(&new_slide_path, new_slide_out)?;
+    let meta_out = serde_yaml::to_string(&meta_data)?;
+    std::fs::write(&meta_path, meta_out)?;
+
+    println!(
+        "✓ Duplicated slide {} -> position {}",
+        source_index, human_insert_pos
+    );
+    println!("  Source node: {}", source_node_id);
+    println!("  Source slide: {}", source_slide_id);
+    println!("  New node: {}", new_node_id);
+    println!("  New slide: {}", new_slide_id);
+    println!("  New file: {}", new_slide_path.display());
+    Ok(())
+}
+
 fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
     let index_dir = unpacked_dir.join("Index");
     if !index_dir.exists() {
         bail!("Missing Index directory: {}", index_dir.display());
     }
-    
+
     println!("Inspecting: {}\n", unpacked_dir.display());
-    
+
     let mut type_counts: HashMap<String, usize> = HashMap::new();
-    let mut text_items: Vec<(String, String)> = Vec::new();  // (id, text)
-    let mut images: Vec<(String, f64, f64, f64, f64)> = Vec::new();  // (id, w, h, x, y)
-    let mut tables: Vec<(String, String)> = Vec::new();  // (id, file)
-    
+    let mut text_items: Vec<(String, String)> = Vec::new(); // (id, text)
+    let mut images: Vec<(String, f64, f64, f64, f64)> = Vec::new(); // (id, w, h, x, y)
+    let mut tables: Vec<(String, String)> = Vec::new(); // (id, file)
+
     for entry in std::fs::read_dir(&index_dir)? {
         let entry = entry?;
         let path = entry.path();
         if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
             continue;
         }
-        
+
         let content = std::fs::read_to_string(&path)?;
         let data: Value = serde_yaml::from_str(&content).unwrap_or(Value::Null);
-        let filename = path.file_name().unwrap_or_default().to_string_lossy().to_string();
-        
+        let filename = path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_string();
+
         if let Some(chunks) = data.get("chunks").and_then(|c| c.as_sequence()) {
             for chunk in chunks {
                 if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
                     for archive in archives {
-                        let id = archive.get("header")
+                        let id = archive
+                            .get("header")
                             .and_then(|h| h.get("identifier"))
                             .map(|i| match i {
                                 Value::Number(n) => n.to_string(),
@@ -4015,20 +4696,26 @@ fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
                                 _ => String::new(),
                             })
                             .unwrap_or_default();
-                        
-                        if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
+
+                        if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence())
+                        {
                             for obj in objects {
-                                let pbtype = obj.get("_pbtype")
+                                let pbtype = obj
+                                    .get("_pbtype")
                                     .and_then(|p| p.as_str())
                                     .unwrap_or("Unknown")
                                     .to_string();
-                                
+
                                 *type_counts.entry(pbtype.clone()).or_insert(0) += 1;
-                                
+
                                 // Collect text items
                                 if pbtype == "TSWP.StorageArchive" {
-                                    if let Some(text_arr) = obj.get("text").and_then(|t| t.as_sequence()) {
-                                        if let Some(first) = text_arr.first().and_then(|t| t.as_str()) {
+                                    if let Some(text_arr) =
+                                        obj.get("text").and_then(|t| t.as_sequence())
+                                    {
+                                        if let Some(first) =
+                                            text_arr.first().and_then(|t| t.as_str())
+                                        {
                                             let trimmed = first.trim();
                                             if !trimmed.is_empty() {
                                                 let display = if trimmed.len() > 80 {
@@ -4041,19 +4728,35 @@ fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
                                         }
                                     }
                                 }
-                                
+
                                 // Collect images
                                 if pbtype == "TSD.ImageArchive" {
                                     let geo = obj.get("super").and_then(|s| s.get("geometry"));
                                     if let Some(g) = geo {
-                                        let w = g.get("size").and_then(|s| s.get("width")).and_then(|v| v.as_f64()).unwrap_or(0.0);
-                                        let h = g.get("size").and_then(|s| s.get("height")).and_then(|v| v.as_f64()).unwrap_or(0.0);
-                                        let x = g.get("position").and_then(|p| p.get("x")).and_then(|v| v.as_f64()).unwrap_or(0.0);
-                                        let y = g.get("position").and_then(|p| p.get("y")).and_then(|v| v.as_f64()).unwrap_or(0.0);
+                                        let w = g
+                                            .get("size")
+                                            .and_then(|s| s.get("width"))
+                                            .and_then(|v| v.as_f64())
+                                            .unwrap_or(0.0);
+                                        let h = g
+                                            .get("size")
+                                            .and_then(|s| s.get("height"))
+                                            .and_then(|v| v.as_f64())
+                                            .unwrap_or(0.0);
+                                        let x = g
+                                            .get("position")
+                                            .and_then(|p| p.get("x"))
+                                            .and_then(|v| v.as_f64())
+                                            .unwrap_or(0.0);
+                                        let y = g
+                                            .get("position")
+                                            .and_then(|p| p.get("y"))
+                                            .and_then(|v| v.as_f64())
+                                            .unwrap_or(0.0);
                                         images.push((id.clone(), w, h, x, y));
                                     }
                                 }
-                                
+
                                 // Collect tables
                                 if pbtype == "TST.TableModelArchive" {
                                     tables.push((id.clone(), filename.clone()));
@@ -4065,7 +4768,7 @@ fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
             }
         }
     }
-    
+
     // Print summary
     println!("{}", "=".repeat(60));
     println!("SUMMARY");
@@ -4074,7 +4777,7 @@ fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
     println!("Images:      {}", images.len());
     println!("Tables:      {}", tables.len());
     println!("Total archives: {}", type_counts.values().sum::<usize>());
-    
+
     // Print text items
     if !text_items.is_empty() {
         println!("\n{}", "=".repeat(60));
@@ -4084,7 +4787,7 @@ fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
             println!("  [{}] \"{}\"", id, text);
         }
     }
-    
+
     // Print images
     if !images.is_empty() {
         println!("\n{}", "=".repeat(60));
@@ -4094,7 +4797,7 @@ fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
             println!("  [{}] {:.0}x{:.0} at ({:.0}, {:.0})", id, w, h, x, y);
         }
     }
-    
+
     // Print tables
     if !tables.is_empty() {
         println!("\n{}", "=".repeat(60));
@@ -4104,7 +4807,7 @@ fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
             println!("  [{}] in {}", id, file);
         }
     }
-    
+
     // Verbose: show all archive types
     if verbose {
         println!("\n{}", "=".repeat(60));
@@ -4116,7 +4819,7 @@ fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
             println!("  {:4}  {}", count, pbtype);
         }
     }
-    
+
     Ok(())
 }
 
@@ -4447,6 +5150,7 @@ fn main() -> Result<()> {
         Commands::Slide { command } => match command {
             SlideCommand::List(args) => run_slide_list(&args)?,
             SlideCommand::Inspect(args) => run_slide_inspect(&args)?,
+            SlideCommand::Duplicate(args) => run_slide_duplicate(&args)?,
         },
 
         // Legacy verb-first aliases.
@@ -4538,26 +5242,26 @@ mod tests {
 #[cfg(test)]
 mod proto_tests {
     use super::generated::*;
-    
+
     #[test]
     fn test_types_exist() {
         // Core types
         let _ref: tsp::Reference = tsp::Reference::default();
-        
-        // Slide types  
+
+        // Slide types
         let _slide = kn::SlideArchive::default();
         let _node = kn::SlideNodeArchive::default();
-        
+
         // Shape types
         let _shape = tsd::ShapeArchive::default();
         let _geom = tsd::GeometryArchive::default();
-        
+
         // Text types
         let _text = tswp::StorageArchive::default();
-        
+
         // Table types
         let _table = tst::TableModelArchive::default();
-        
+
         println!("All essential types available!");
     }
 }
@@ -4569,7 +5273,7 @@ mod iwa_tests {
     use super::iwa::*;
     use prost::Message;
     use std::fs;
-    
+
     #[test]
     fn test_parse_real_iwa() {
         // Use raw unzipped Slide file
@@ -4578,19 +5282,22 @@ mod iwa_tests {
 
         let decompressed = decompress_iwa(&data).expect("Failed to decompress");
         let archives = parse_archives(&decompressed).expect("Failed to parse");
-        
+
         println!("Found {} archives", archives.len());
         for arch in &archives {
-            println!("  Archive {}: {} objects", arch.identifier, arch.objects.len());
+            println!(
+                "  Archive {}: {} objects",
+                arch.identifier,
+                arch.objects.len()
+            );
             for obj in &arch.objects {
                 println!("    Type {}: {} bytes", obj.message_type, obj.data.len());
             }
         }
-        
+
         assert_eq!(archives.len(), 15, "Expected known archive count");
         assert_eq!(
-            archives[0].identifier,
-            4061487,
+            archives[0].identifier, 4061487,
             "First archive should be SlideArchive container"
         );
         assert_eq!(
@@ -4599,8 +5306,7 @@ mod iwa_tests {
             "First archive should contain exactly one object"
         );
         assert_eq!(
-            archives[0].objects[0].message_type,
-            5,
+            archives[0].objects[0].message_type, 5,
             "First object type should be SlideArchive (type 5)"
         );
 
@@ -4617,15 +5323,18 @@ mod iwa_tests {
 mod debug_tests {
     use super::iwa::*;
     use std::fs;
-    
+
     #[test]
     fn test_decompress() {
         let data = fs::read("/tmp/rust_raw_test/Index/Slide-4061487.iwa").unwrap();
         println!("Raw size: {}", data.len());
         println!("First 20 raw bytes: {:02x?}", &data[0..20]);
-        
+
         let decompressed = decompress_iwa(&data).unwrap();
         println!("Decompressed size: {}", decompressed.len());
-        println!("First 50 decompressed bytes: {:02x?}", &decompressed[0..50.min(decompressed.len())]);
+        println!(
+            "First 50 decompressed bytes: {:02x?}",
+            &decompressed[0..50.min(decompressed.len())]
+        );
     }
 }
