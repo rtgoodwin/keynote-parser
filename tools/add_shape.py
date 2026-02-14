@@ -62,7 +62,8 @@ def parse_gradient_colors(gradient_str: str) -> list:
     return [parse_color(part) for part in parts]
 
 
-def build_gradient_fill(stop_colors: list, gradient_type: str, gradient_angle_deg: float) -> dict:
+def build_gradient_fill(stop_colors: list, gradient_type: str, gradient_angle_deg: float,
+                        width: float = 100, height: float = 100) -> dict:
     """Build TSD.GradientArchive fill object."""
     count = len(stop_colors)
     stops = []
@@ -78,6 +79,13 @@ def build_gradient_fill(stop_colors: list, gradient_type: str, gradient_angle_de
     }
     if gradient_type == 'linear':
         gradient['anglegradient'] = {'gradientangle': math.radians(gradient_angle_deg)}
+    else:
+        # Radial needs transformgradient with center point
+        gradient['transformgradient'] = {
+            'start': {'x': width / 2, 'y': height / 2},
+            'end': {'x': width, 'y': height / 2},
+            'baseNaturalSize': {'width': width, 'height': height}
+        }
 
     return {'gradient': gradient}
 
@@ -394,7 +402,7 @@ def add_shape(unpacked_dir: str, shape_type: str, x: float, y: float,
     unpacked_dir = Path(unpacked_dir)
     color = parse_color(color_str)
     gradient_colors = parse_gradient_colors(gradient) if gradient else None
-    fill = build_gradient_fill(gradient_colors, gradient_type, gradient_angle) if gradient_colors else {'color': color}
+    fill = build_gradient_fill(gradient_colors, gradient_type, gradient_angle, width, height) if gradient_colors else {'color': color}
     stroke_color = parse_color(stroke_color_str)
     
     # Build path based on shape type
