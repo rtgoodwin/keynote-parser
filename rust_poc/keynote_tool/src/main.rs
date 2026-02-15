@@ -113,6 +113,17 @@ enum DeckCommand {
 enum ShapeCommand {
     /// Add shape object to first slide in unpacked deck.
     Add(ShapeAddArgs),
+    /// Custom path shape operations.
+    Path {
+        #[command(subcommand)]
+        command: ShapePathCommand,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+enum ShapePathCommand {
+    /// Add a shape from custom path elements JSON.
+    Add(ShapePathAddArgs),
 }
 
 #[derive(Subcommand, Debug)]
@@ -217,9 +228,13 @@ struct DeckValidateArgs {
 }
 
 #[derive(Args, Debug, Clone)]
+#[command(
+    after_help = "Examples:\n  keynote_tool shape add ./deck --type rect --x 120 --y 120 --width 640 --height 280 --color \"#0F172A\"\n  keynote_tool shape add ./deck --type rect --x 120 --y 120 --width 640 --height 280 --gradient \"#FF6B6B,#4ECDC4\" --gradient-type radial\n  keynote_tool shape add ./deck --type rect --x 120 --y 120 --width 640 --height 280 --gradient \"#F97316,#FACC15,#60A5FA\" --gradient-type linear --gradient-angle 35\n\nColor syntax:\n  - Hex must include '#': \"#RRGGBB\"\n  - Named colors: red, blue, green, orange, gray, etc.\n  - RGB floats in 0..1: \"1,0,0\""
+)]
 struct ShapeAddArgs {
     /// Path to unpacked Keynote directory.
     unpacked_dir: PathBuf,
+    /// Shape kind: rect, oval, circle, line, roundrect, triangle, star, arrow.
     #[arg(long = "type", default_value = "rect")]
     shape_type: String,
     #[arg(long, default_value_t = 100.0)]
@@ -236,16 +251,65 @@ struct ShapeAddArgs {
     y2: Option<f64>,
     #[arg(long, short = 'r', default_value_t = 20.0)]
     radius: f64,
+    /// Solid fill color. Hex must include '#', e.g. '#FF6B6B'.
     #[arg(long, short = 'c', default_value = "blue")]
     color: String,
+    /// Comma-separated gradient stops, e.g. '#FF6B6B,#4ECDC4' or 'red,orange,yellow'.
     #[arg(long)]
     gradient: Option<String>,
+    /// Gradient type: linear or radial.
     #[arg(long = "gradient-type", default_value = "linear")]
     gradient_type: String,
+    /// Gradient angle in degrees (linear gradients only).
     #[arg(long = "gradient-angle", default_value_t = 0.0)]
     gradient_angle: f64,
     #[arg(long = "stroke-width", default_value_t = 0.0)]
     stroke_width: f64,
+    /// Stroke color. Hex must include '#', e.g. '#111827'.
+    #[arg(long = "stroke-color", default_value = "black")]
+    stroke_color: String,
+    #[arg(long, default_value_t = 1.0)]
+    opacity: f64,
+    #[arg(long, default_value_t = 0.0)]
+    angle: f64,
+}
+
+#[derive(Args, Debug, Clone)]
+#[command(
+    after_help = "Examples:\n  keynote_tool shape path add ./deck --path-file ./bolt_path.json --x 300 --y 220 --width 520 --height 520 --gradient \"#00E5FF,#8B5CF6\"\n  keynote_tool shape path add ./deck --path-json '[{\"type\":\"moveTo\",\"points\":[{\"x\":0,\"y\":0}]},{\"type\":\"lineTo\",\"points\":[{\"x\":100,\"y\":40}]},{\"type\":\"lineTo\",\"points\":[{\"x\":40,\"y\":120}]},{\"type\":\"closeSubpath\"}]' --x 200 --y 200 --width 400 --height 400 --color \"#22D3EE\"\n\nPath JSON format:\n  - Array of elements, or object with \"elements\" array\n  - Each element requires \"type\": moveTo | lineTo | curveTo | closeSubpath\n  - \"points\" is required for moveTo/lineTo/curveTo; omitted for closeSubpath"
+)]
+struct ShapePathAddArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    /// JSON file containing path elements (array or {\"elements\":[...]}).
+    #[arg(long = "path-file")]
+    path_file: Option<PathBuf>,
+    /// Inline JSON path elements.
+    #[arg(long = "path-json")]
+    path_json: Option<String>,
+    #[arg(long, default_value_t = 100.0)]
+    x: f64,
+    #[arg(long, default_value_t = 100.0)]
+    y: f64,
+    #[arg(long, short = 'w', default_value_t = 200.0)]
+    width: f64,
+    #[arg(long, short = 'H', default_value_t = 200.0)]
+    height: f64,
+    /// Solid fill color. Hex must include '#', e.g. '#FF6B6B'.
+    #[arg(long, short = 'c', default_value = "blue")]
+    color: String,
+    /// Comma-separated gradient stops, e.g. '#FF6B6B,#4ECDC4' or 'red,orange,yellow'.
+    #[arg(long)]
+    gradient: Option<String>,
+    /// Gradient type: linear or radial.
+    #[arg(long = "gradient-type", default_value = "linear")]
+    gradient_type: String,
+    /// Gradient angle in degrees (linear gradients only).
+    #[arg(long = "gradient-angle", default_value_t = 0.0)]
+    gradient_angle: f64,
+    #[arg(long = "stroke-width", default_value_t = 0.0)]
+    stroke_width: f64,
+    /// Stroke color. Hex must include '#', e.g. '#111827'.
     #[arg(long = "stroke-color", default_value = "black")]
     stroke_color: String,
     #[arg(long, default_value_t = 1.0)]
@@ -973,6 +1037,39 @@ fn pack_directory(input: &Path, output: &Path) -> Result<()> {
     Ok(())
 }
 
+fn has_yaml_archives(input: &Path) -> bool {
+    if !input.is_dir() {
+        return false;
+    }
+    WalkDir::new(input)
+        .max_depth(4)
+        .into_iter()
+        .filter_map(|e| e.ok())
+        .any(|entry| {
+            entry.file_type().is_file()
+                && entry
+                    .path()
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.ends_with(".iwa.yaml"))
+        })
+}
+
+fn run_keynote_parser_pack(input: &Path, output: &Path) -> Result<()> {
+    let mut cmd = Command::new("keynote-parser");
+    cmd.arg("pack").arg(input).arg("-o").arg(output);
+    run_command(cmd, "keynote-parser pack")
+}
+
+fn run_keynote_parser_unpack(input: &Path, output: Option<&Path>) -> Result<()> {
+    let mut cmd = Command::new("keynote-parser");
+    cmd.arg("unpack").arg(input);
+    if let Some(out) = output {
+        cmd.arg("-o").arg(out);
+    }
+    run_command(cmd, "keynote-parser unpack")
+}
+
 fn inspect_iwa_file(path: &Path, verbose: bool) -> Result<()> {
     let bytes = read_file_bytes(path)?;
     let stats = decompress_iwa(&bytes).with_context(|| format!("decode {}", path.display()))?;
@@ -1426,6 +1523,34 @@ fn run_shape_add(args: &ShapeAddArgs) -> Result<()> {
         &args.stroke_color,
         args.opacity,
         args.angle,
+    )
+}
+
+fn run_shape_path_add(args: &ShapePathAddArgs) -> Result<()> {
+    let path_json = match (&args.path_file, &args.path_json) {
+        (Some(_), Some(_)) => bail!("Provide either --path-file or --path-json, not both"),
+        (None, None) => bail!("Missing path input: provide --path-file or --path-json"),
+        (Some(path), None) => std::fs::read_to_string(path)
+            .with_context(|| format!("read path JSON file {}", path.display()))?,
+        (None, Some(json)) => json.clone(),
+    };
+
+    let path_elements = parse_custom_path_elements_json(&path_json)?;
+    native_add_custom_path_shape(
+        &args.unpacked_dir,
+        args.x,
+        args.y,
+        args.width,
+        args.height,
+        &args.color,
+        args.gradient.as_deref(),
+        &args.gradient_type,
+        args.gradient_angle,
+        args.stroke_width,
+        &args.stroke_color,
+        args.opacity,
+        args.angle,
+        path_elements,
     )
 }
 
@@ -2299,6 +2424,75 @@ fn parse_gradient_colors_json(gradient: &str) -> Result<Vec<serde_json::Value>> 
     Ok(colors)
 }
 
+fn parse_custom_path_elements_json(path_json: &str) -> Result<Vec<serde_json::Value>> {
+    let root: serde_json::Value =
+        serde_json::from_str(path_json).context("parse custom path JSON")?;
+
+    let elements = if let Some(arr) = root.as_array() {
+        arr.clone()
+    } else if let Some(arr) = root.get("elements").and_then(|v| v.as_array()) {
+        arr.clone()
+    } else {
+        bail!("path JSON must be an array or object with an 'elements' array");
+    };
+
+    if elements.is_empty() {
+        bail!("path JSON has no elements");
+    }
+
+    let mut out = Vec::with_capacity(elements.len());
+    for (idx, elem) in elements.iter().enumerate() {
+        let kind = elem
+            .get("type")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| anyhow::anyhow!("element {} missing 'type'", idx))?;
+        let normalized = kind.trim();
+        let supported = matches!(normalized, "moveTo" | "lineTo" | "curveTo" | "closeSubpath");
+        if !supported {
+            bail!(
+                "element {} has unsupported type '{}' (supported: moveTo,lineTo,curveTo,closeSubpath)",
+                idx,
+                normalized
+            );
+        }
+
+        let points = elem.get("points").and_then(|v| v.as_array()).cloned();
+        let point_count = points.as_ref().map(|p| p.len()).unwrap_or(0);
+        match normalized {
+            "closeSubpath" => {}
+            "moveTo" | "lineTo" => {
+                if point_count < 1 {
+                    bail!(
+                        "element {} type '{}' requires at least 1 point",
+                        idx,
+                        normalized
+                    );
+                }
+            }
+            "curveTo" => {
+                if point_count < 3 {
+                    bail!("element {} type 'curveTo' requires at least 3 points", idx);
+                }
+            }
+            _ => {}
+        }
+
+        let mut normalized_elem = serde_json::Map::new();
+        normalized_elem.insert(
+            "type".to_string(),
+            serde_json::Value::String(normalized.to_string()),
+        );
+        if let Some(points) = points
+            && !points.is_empty()
+        {
+            normalized_elem.insert("points".to_string(), serde_json::Value::Array(points));
+        }
+        out.push(serde_json::Value::Object(normalized_elem));
+    }
+
+    Ok(out)
+}
+
 fn build_gradient_fill_json(
     stop_colors: &[serde_json::Value],
     gradient_type: &str,
@@ -2741,6 +2935,93 @@ fn native_add_shape(
     println!(
         "✓ Shape added type={} id={} at ({:.1}, {:.1}) size {:.1}x{:.1}",
         shape_kind, shape_id, x, y, width, height
+    );
+    Ok(())
+}
+
+fn native_add_custom_path_shape(
+    unpacked_dir: &Path,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    color_str: &str,
+    gradient: Option<&str>,
+    gradient_type: &str,
+    gradient_angle: f64,
+    stroke_width: f64,
+    stroke_color_str: &str,
+    opacity: f64,
+    angle: f64,
+    path_elements: Vec<serde_json::Value>,
+) -> Result<()> {
+    let color = parse_color_json(color_str)?;
+    let fill = if let Some(g) = gradient {
+        let stops = parse_gradient_colors_json(g)?;
+        build_gradient_fill_json(&stops, gradient_type, gradient_angle, width, height)
+    } else {
+        json!({ "color": color })
+    };
+    let stroke_color = parse_color_json(stroke_color_str)?;
+
+    let stylesheet_id = find_stylesheet_id(unpacked_dir)?;
+    let (slide_path, mut slide_data, slide_id) = load_primary_slide_with_id(unpacked_dir)?;
+    let max_id = find_max_archive_id(unpacked_dir)?;
+    let shape_id = (max_id + 1).to_string();
+    let style_id = (max_id + 2).to_string();
+    let caption_id = (max_id + 3).to_string();
+    let title_id = (max_id + 4).to_string();
+    let new_ids = vec![
+        shape_id.clone(),
+        style_id.clone(),
+        caption_id.clone(),
+        title_id.clone(),
+    ];
+
+    let archives = create_shape_archives(
+        &shape_id,
+        &style_id,
+        &caption_id,
+        &title_id,
+        &slide_id,
+        &stylesheet_id,
+        x,
+        y,
+        width,
+        height,
+        path_elements,
+        fill,
+        stroke_width,
+        stroke_color,
+        opacity,
+        angle,
+    )?;
+
+    let Some(chunks) = slide_data
+        .get_mut("chunks")
+        .and_then(|c| c.as_sequence_mut())
+    else {
+        bail!("Slide YAML missing chunks");
+    };
+    if chunks.is_empty() {
+        bail!("Slide YAML has no chunks");
+    }
+    let Some(first_archives) = chunks[0]
+        .get_mut("archives")
+        .and_then(|a| a.as_sequence_mut())
+    else {
+        bail!("Slide YAML chunk missing archives");
+    };
+    first_archives.extend(archives);
+
+    update_slide_for_new_text(&mut slide_data, &shape_id)?;
+    let slide_out = serde_yaml::to_string(&slide_data)?;
+    std::fs::write(&slide_path, slide_out)?;
+
+    update_metadata_for_text_add(unpacked_dir, &slide_id, &new_ids, "", &[])?;
+    println!(
+        "✓ Shape added type=path id={} at ({:.1}, {:.1}) size {:.1}x{:.1}",
+        shape_id, x, y, width, height
     );
     Ok(())
 }
@@ -5508,10 +5789,31 @@ fn run_pkg_unpack(args: &PkgUnpackArgs) -> Result<()> {
     if !args.input.is_file() {
         bail!("input path not found: {}", args.input.display());
     }
-    unpack_key_bundle(&args.input, args.output.as_deref())
+    let ext = args
+        .input
+        .extension()
+        .and_then(|s| s.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .unwrap_or_default();
+    if ext == "key" {
+        // Prefer semantic unpack to YAML via keynote-parser; fall back to raw zip extraction.
+        return run_keynote_parser_unpack(&args.input, args.output.as_deref())
+            .or_else(|_| unpack_key_bundle(&args.input, args.output.as_deref()));
+    }
+    if ext == "iwa" {
+        return unpack_key_bundle(&args.input, args.output.as_deref());
+    }
+    bail!(
+        "pkg unpack expects .key or .iwa input: {}",
+        args.input.display()
+    )
 }
 
 fn run_pkg_pack(args: &PkgPackArgs) -> Result<()> {
+    if has_yaml_archives(&args.input) {
+        // YAML unpack tree needs keynote-parser compilation to .iwa before zipping.
+        return run_keynote_parser_pack(&args.input, &args.output);
+    }
     pack_directory(&args.input, &args.output)
 }
 
@@ -5544,6 +5846,9 @@ fn main() -> Result<()> {
         },
         Commands::Shape { command } => match command {
             ShapeCommand::Add(args) => run_shape_add(&args)?,
+            ShapeCommand::Path { command } => match command {
+                ShapePathCommand::Add(args) => run_shape_path_add(&args)?,
+            },
         },
         Commands::Text { command } => match command {
             TextCommand::Add(args) => run_text_add(&args)?,
@@ -5650,6 +5955,34 @@ mod tests {
                 .expect("yaml parse");
         let hex = rgb_yaml_to_hex(&color).expect("hex");
         assert_eq!(hex, "#FF8000");
+    }
+
+    #[test]
+    fn parse_custom_path_elements_accepts_array() {
+        let path = r#"[{"type":"moveTo","points":[{"x":0,"y":0}]},{"type":"lineTo","points":[{"x":10,"y":20}]},{"type":"closeSubpath"}]"#;
+        let elems = parse_custom_path_elements_json(path).expect("valid path");
+        assert_eq!(elems.len(), 3);
+    }
+
+    #[test]
+    fn parse_custom_path_elements_accepts_elements_object() {
+        let path = r#"{"elements":[{"type":"moveTo","points":[{"x":0,"y":0}]},{"type":"curveTo","points":[{"x":1,"y":2},{"x":3,"y":4},{"x":5,"y":6}]}]}"#;
+        let elems = parse_custom_path_elements_json(path).expect("valid path object");
+        assert_eq!(elems.len(), 2);
+    }
+
+    #[test]
+    fn parse_custom_path_elements_rejects_invalid_curve_points() {
+        let path = r#"[{"type":"curveTo","points":[{"x":1,"y":2},{"x":3,"y":4}]}]"#;
+        let err = parse_custom_path_elements_json(path).expect_err("curveTo must reject <3 points");
+        assert!(err.to_string().contains("curveTo"));
+    }
+
+    #[test]
+    fn parse_custom_path_elements_rejects_unknown_type() {
+        let path = r#"[{"type":"arcTo","points":[{"x":0,"y":0}]}]"#;
+        let err = parse_custom_path_elements_json(path).expect_err("unknown type must fail");
+        assert!(err.to_string().contains("unsupported type"));
     }
 }
 
