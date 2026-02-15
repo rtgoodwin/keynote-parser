@@ -1,0 +1,26 @@
+template: blank.key
+slides:
+  - objects:
+      - type: text
+        content: "Slide 1 Title"
+        x: 100
+        y: 100
+        width: 800
+        height: 100
+        style: title
+  - objects:
+      - type: shape
+        shape: rect
+        x: 200
+        y: 200
+        width: 200
+        height: 200
+        fill: red
+  - objects:
+      - type: text
+        content: "Slide 3 Body"
+        x: 100
+        y: 100
+        width: 800
+        height: 400
+        style: body

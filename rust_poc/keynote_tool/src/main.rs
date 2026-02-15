@@ -578,6 +578,10 @@ struct TextObject {
     width: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     height: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    opacity: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    angle: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -591,6 +595,10 @@ struct ImageObject {
     width: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     height: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    opacity: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    angle: Option<f64>,
 }
 
 #[derive(Debug)]
@@ -1269,18 +1277,8 @@ fn validate_deck_spec(spec: &DeckSpec) -> Result<()> {
                         );
                     }
                 }
-                ObjectSpec::Text(_) => {
-                    bail!(
-                        "slide {} contains text object, but apply text is not implemented yet",
-                        slide_idx
-                    );
-                }
-                ObjectSpec::Image(_) => {
-                    bail!(
-                        "slide {} contains image object, but apply image is not implemented yet",
-                        slide_idx
-                    );
-                }
+                ObjectSpec::Text(_) => {}
+                ObjectSpec::Image(_) => {}
             }
         }
     }
@@ -1389,7 +1387,67 @@ fn run_python_tool(script_name: &str, args: &[String]) -> Result<()> {
     run_command(cmd, &format!("python tool {}", script_name))
 }
 
-fn apply_shape_object(unpacked_dir: &Path, shape: &ShapeObject) -> Result<()> {
+fn get_slide_id_by_index(unpacked_dir: &Path, index: usize) -> Result<String> {
+    let doc_path = unpacked_dir.join("Index/Document.iwa.yaml");
+    let content = std::fs::read_to_string(&doc_path)?;
+    let doc_data: Value = serde_yaml::from_str(&content)?;
+
+    if let Some(chunks) = doc_data.get("chunks").and_then(|c| c.as_sequence()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                for archive in archives {
+                    if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                        for obj in objects {
+                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("KN.ShowArchive") {
+                                if let Some(slides) = obj.get("slideTree").and_then(|s| s.get("slides")).and_then(|s| s.as_sequence()) {
+                                    if index < slides.len() {
+                                        if let Some(node_id) = slides[index].get("identifier").and_then(value_id_string) {
+                                            return get_slide_id_from_node_id(&doc_data, &node_id);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    bail!("Could not find slide at index {}", index);
+}
+
+fn get_slide_id_from_node_id(doc_data: &Value, node_id: &str) -> Result<String> {
+    if let Some(chunks) = doc_data.get("chunks").and_then(|c| c.as_sequence()) {
+        for chunk in chunks {
+            if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
+                for archive in archives {
+                    if archive_id(archive).as_deref() == Some(node_id) {
+                        if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
+                            if let Some(node_obj) = objects.first() {
+                                if let Some(id) = node_obj.get("slide").and_then(|s| s.get("identifier")).and_then(value_id_string) {
+                                    return Ok(id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    bail!("Could not resolve slide ID for node {}", node_id);
+}
+
+fn load_slide_by_id(unpacked_dir: &Path, slide_id: &str) -> Result<(PathBuf, Value)> {
+    let slide_path = unpacked_dir.join(format!("Index/Slide-{}.iwa.yaml", slide_id));
+    if !slide_path.exists() {
+        bail!("Slide file not found: {}", slide_path.display());
+    }
+    let content = std::fs::read_to_string(&slide_path)?;
+    let data: Value = serde_yaml::from_str(&content)?;
+    Ok((slide_path, data))
+}
+
+fn apply_shape_object(unpacked_dir: &Path, shape: &ShapeObject, slide_id: &str) -> Result<()> {
     // Determine color and gradient
     let (color_str, gradient_opt) = if let Some(gradient) = &shape.gradient {
         ("black".to_string(), Some(gradient.as_str()))
@@ -1435,24 +1493,50 @@ fn apply_shape_object(unpacked_dir: &Path, shape: &ShapeObject) -> Result<()> {
         &stroke_color,
         opacity,
         angle,
+        Some(slide_id),
+    )
+}
+
+fn apply_text_object(unpacked_dir: &Path, text: &TextObject, slide_id: &str) -> Result<()> {
+    let style = text.style.as_deref().unwrap_or("body");
+    let opacity = text.opacity.unwrap_or(1.0);
+    let angle = text.angle.unwrap_or(0.0);
+
+    native_add_text_box(
+        unpacked_dir,
+        &text.content,
+        text.x.unwrap_or(100.0),
+        text.y.unwrap_or(100.0),
+        text.width.unwrap_or(400.0),
+        text.height.unwrap_or(200.0),
+        style,
+        opacity,
+        angle,
+        Some(slide_id),
+    )
+}
+
+fn apply_image_object(unpacked_dir: &Path, image: &ImageObject, slide_id: &str) -> Result<()> {
+    let image_path = Path::new(&image.path);
+    let opacity = image.opacity.unwrap_or(1.0);
+    let angle = image.angle.unwrap_or(0.0);
+
+    native_add_image(
+        unpacked_dir,
+        image_path,
+        image.x.unwrap_or(0.0),
+        image.y.unwrap_or(0.0),
+        image.width,
+        image.height,
+        opacity,
+        angle,
+        Some(slide_id),
     )
 }
 
 fn apply_deck_spec(spec_path: &Path, output: &Path) -> Result<()> {
     let spec = load_deck_spec(spec_path)?;
     validate_deck_spec(&spec)?;
-
-    if spec.slides.len() > 1 {
-        for (idx, slide) in spec.slides.iter().enumerate().skip(1) {
-            if !slide.objects.is_empty() {
-                bail!(
-                    "multi-slide apply is not implemented yet; slide {} contains {} objects",
-                    idx,
-                    slide.objects.len()
-                );
-            }
-        }
-    }
 
     let template_path = resolve_template_path(spec_path, &spec.template);
     if !template_path.exists() {
@@ -1462,38 +1546,43 @@ fn apply_deck_spec(spec_path: &Path, output: &Path) -> Result<()> {
     let tmp = TempDir::new().context("create temporary workspace")?;
     let unpacked = tmp.path().join("work");
 
-    run_command(
-        {
-            let mut cmd = Command::new("keynote-parser");
-            cmd.arg("unpack")
-                .arg(&template_path)
-                .arg("-o")
-                .arg(&unpacked);
-            cmd
-        },
-        "keynote-parser unpack",
-    )?;
+    if template_path.is_dir() {
+        // If template is already a directory (unpacked), copy it to our workspace
+        // Use standard copy since we can't depend on extra crates easily
+        let mut cmd = Command::new("cp");
+        cmd.arg("-r").arg(&template_path).arg(&unpacked);
+        run_command(cmd, "copy template directory")?;
+    } else {
+        // Assume it's a .key file or similar that needs unpacking
+        run_keynote_parser_unpack(&template_path, Some(&unpacked))?;
+    }
 
-    if let Some(first_slide) = spec.slides.first() {
-        for obj in &first_slide.objects {
+    // Duplicate slides if needed
+    if spec.slides.len() > 1 {
+        for _ in 1..spec.slides.len() {
+             native_duplicate_slide(&unpacked, 1, None)?;
+        }
+    }
+
+    // Apply objects to each slide
+    for (i, slide_spec) in spec.slides.iter().enumerate() {
+        let slide_id = get_slide_id_by_index(&unpacked, i)?;
+        for obj in &slide_spec.objects {
             match obj {
                 ObjectSpec::Shape(shape) => {
-                    apply_shape_object(&unpacked, shape)?;
+                    apply_shape_object(&unpacked, shape, &slide_id)?;
                 }
-                ObjectSpec::Text(_) => bail!("apply text is not implemented yet"),
-                ObjectSpec::Image(_) => bail!("apply image is not implemented yet"),
+                ObjectSpec::Text(text) => {
+                    apply_text_object(&unpacked, text, &slide_id)?;
+                }
+                ObjectSpec::Image(image) => {
+                    apply_image_object(&unpacked, image, &slide_id)?;
+                }
             }
         }
     }
 
-    run_command(
-        {
-            let mut cmd = Command::new("keynote-parser");
-            cmd.arg("pack").arg(&unpacked).arg("-o").arg(output);
-            cmd
-        },
-        "keynote-parser pack",
-    )?;
+    run_keynote_parser_pack(&unpacked, output)?;
 
     println!(
         "Applied spec {} using template {} -> {}",
@@ -1523,6 +1612,7 @@ fn run_shape_add(args: &ShapeAddArgs) -> Result<()> {
         &args.stroke_color,
         args.opacity,
         args.angle,
+        None,
     )
 }
 
@@ -1551,6 +1641,7 @@ fn run_shape_path_add(args: &ShapePathAddArgs) -> Result<()> {
         args.opacity,
         args.angle,
         path_elements,
+        None,
     )
 }
 
@@ -1573,6 +1664,7 @@ fn run_text_add(args: &TextAddArgs) -> Result<()> {
         &args.style,
         args.opacity,
         args.angle,
+        None,
     )
 }
 
@@ -2239,6 +2331,7 @@ fn native_add_text_box(
     style: &str,
     opacity: f64,
     angle: f64,
+    target_slide_id: Option<&str>,
 ) -> Result<()> {
     let (paragraph_style, style_desc) = if let Some((id, desc)) = text_style_preset(style) {
         (id.to_string(), desc.to_string())
@@ -2252,7 +2345,12 @@ fn native_add_text_box(
     };
 
     let styles = find_text_style_ids(unpacked_dir, &paragraph_style)?;
-    let (slide_path, mut slide_data, slide_id) = load_primary_slide_with_id(unpacked_dir)?;
+    let (slide_path, mut slide_data, slide_id) = if let Some(sid) = target_slide_id {
+        let (path, data) = load_slide_by_id(unpacked_dir, sid)?;
+        (path, data, sid.to_string())
+    } else {
+        load_primary_slide_with_id(unpacked_dir)?
+    };
     let mut max_id = find_max_archive_id(unpacked_dir)?;
 
     let mut style_override_archive: Option<Value> = None;
@@ -2850,6 +2948,7 @@ fn native_add_shape(
     stroke_color_str: &str,
     opacity: f64,
     angle: f64,
+    target_slide_id: Option<&str>,
 ) -> Result<()> {
     let no_fill = is_no_fill_color(color_str);
     let fill = if let Some(g) = gradient {
@@ -2888,7 +2987,12 @@ fn native_add_shape(
     };
 
     let stylesheet_id = find_stylesheet_id(unpacked_dir)?;
-    let (slide_path, mut slide_data, slide_id) = load_primary_slide_with_id(unpacked_dir)?;
+    let (slide_path, mut slide_data, slide_id) = if let Some(sid) = target_slide_id {
+        let (path, data) = load_slide_by_id(unpacked_dir, sid)?;
+        (path, data, sid.to_string())
+    } else {
+        load_primary_slide_with_id(unpacked_dir)?
+    };
     let max_id = find_max_archive_id(unpacked_dir)?;
     let shape_id = (max_id + 1).to_string();
     let style_id = (max_id + 2).to_string();
@@ -2964,6 +3068,7 @@ fn native_add_custom_path_shape(
     opacity: f64,
     angle: f64,
     path_elements: Vec<serde_json::Value>,
+    target_slide_id: Option<&str>,
 ) -> Result<()> {
     let no_fill = is_no_fill_color(color_str);
     let fill = if let Some(g) = gradient {
@@ -2978,7 +3083,12 @@ fn native_add_custom_path_shape(
     let stroke_color = parse_color_json(stroke_color_str)?;
 
     let stylesheet_id = find_stylesheet_id(unpacked_dir)?;
-    let (slide_path, mut slide_data, slide_id) = load_primary_slide_with_id(unpacked_dir)?;
+    let (slide_path, mut slide_data, slide_id) = if let Some(sid) = target_slide_id {
+        let (path, data) = load_slide_by_id(unpacked_dir, sid)?;
+        (path, data, sid.to_string())
+    } else {
+        load_primary_slide_with_id(unpacked_dir)?
+    };
     let max_id = find_max_archive_id(unpacked_dir)?;
     let shape_id = (max_id + 1).to_string();
     let style_id = (max_id + 2).to_string();
@@ -3257,6 +3367,7 @@ fn native_add_image(
     height: Option<f64>,
     opacity: f64,
     angle: f64,
+    target_slide_id: Option<&str>,
 ) -> Result<()> {
     if !image_path.exists() {
         bail!("Image not found: {}", image_path.display());
@@ -3279,7 +3390,12 @@ fn native_add_image(
 
     let media_style_id = find_media_style_id(unpacked_dir)?;
     let stylesheet_id = find_stylesheet_id(unpacked_dir)?;
-    let (slide_path, mut slide_data, slide_id) = load_primary_slide_with_id(unpacked_dir)?;
+    let (slide_path, mut slide_data, slide_id) = if let Some(sid) = target_slide_id {
+        let (path, data) = load_slide_by_id(unpacked_dir, sid)?;
+        (path, data, sid.to_string())
+    } else {
+        load_primary_slide_with_id(unpacked_dir)?
+    };
     let mut max_id = find_max_archive_id(unpacked_dir)?;
 
     let mut style_override_archive: Option<Value> = None;
@@ -3510,6 +3626,7 @@ fn run_image_add(args: &ImageAddArgs) -> Result<()> {
         args.height,
         args.opacity,
         args.angle,
+        None,
     )
 }
 
