@@ -251,7 +251,7 @@ struct ShapeAddArgs {
     y2: Option<f64>,
     #[arg(long, short = 'r', default_value_t = 20.0)]
     radius: f64,
-    /// Solid fill color. Hex must include '#', e.g. '#FF6B6B'.
+    /// Solid fill color. Hex must include '#', e.g. '#FF6B6B'. Use 'transparent' or 'none' for stroke-only.
     #[arg(long, short = 'c', default_value = "blue")]
     color: String,
     /// Comma-separated gradient stops, e.g. '#FF6B6B,#4ECDC4' or 'red,orange,yellow'.
@@ -295,7 +295,7 @@ struct ShapePathAddArgs {
     width: f64,
     #[arg(long, short = 'H', default_value_t = 200.0)]
     height: f64,
-    /// Solid fill color. Hex must include '#', e.g. '#FF6B6B'.
+    /// Solid fill color. Hex must include '#', e.g. '#FF6B6B'. Use 'transparent' or 'none' for stroke-only.
     #[arg(long, short = 'c', default_value = "blue")]
     color: String,
     /// Comma-separated gradient stops, e.g. '#FF6B6B,#4ECDC4' or 'red,orange,yellow'.
@@ -2424,6 +2424,13 @@ fn parse_gradient_colors_json(gradient: &str) -> Result<Vec<serde_json::Value>> 
     Ok(colors)
 }
 
+fn is_no_fill_color(color_str: &str) -> bool {
+    matches!(
+        color_str.trim().to_ascii_lowercase().as_str(),
+        "transparent" | "none" | "null" | "no-fill" | "nofill"
+    )
+}
+
 fn parse_custom_path_elements_json(path_json: &str) -> Result<Vec<serde_json::Value>> {
     let root: serde_json::Value =
         serde_json::from_str(path_json).context("parse custom path JSON")?;
@@ -2844,11 +2851,14 @@ fn native_add_shape(
     opacity: f64,
     angle: f64,
 ) -> Result<()> {
-    let color = parse_color_json(color_str)?;
+    let no_fill = is_no_fill_color(color_str);
     let fill = if let Some(g) = gradient {
         let stops = parse_gradient_colors_json(g)?;
         build_gradient_fill_json(&stops, gradient_type, gradient_angle, width, height)
+    } else if no_fill {
+        json!({})
     } else {
+        let color = parse_color_json(color_str)?;
         json!({ "color": color })
     };
     let stroke_color = parse_color_json(stroke_color_str)?;
@@ -2955,11 +2965,14 @@ fn native_add_custom_path_shape(
     angle: f64,
     path_elements: Vec<serde_json::Value>,
 ) -> Result<()> {
-    let color = parse_color_json(color_str)?;
+    let no_fill = is_no_fill_color(color_str);
     let fill = if let Some(g) = gradient {
         let stops = parse_gradient_colors_json(g)?;
         build_gradient_fill_json(&stops, gradient_type, gradient_angle, width, height)
+    } else if no_fill {
+        json!({})
     } else {
+        let color = parse_color_json(color_str)?;
         json!({ "color": color })
     };
     let stroke_color = parse_color_json(stroke_color_str)?;
@@ -5983,6 +5996,14 @@ mod tests {
         let path = r#"[{"type":"arcTo","points":[{"x":0,"y":0}]}]"#;
         let err = parse_custom_path_elements_json(path).expect_err("unknown type must fail");
         assert!(err.to_string().contains("unsupported type"));
+    }
+
+    #[test]
+    fn no_fill_color_aliases_are_recognized() {
+        assert!(is_no_fill_color("transparent"));
+        assert!(is_no_fill_color("none"));
+        assert!(is_no_fill_color("NoFill"));
+        assert!(!is_no_fill_color("blue"));
     }
 }
 
