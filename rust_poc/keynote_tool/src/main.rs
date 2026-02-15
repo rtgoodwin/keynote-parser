@@ -153,6 +153,10 @@ enum SlideCommand {
     Inspect(SlideInspectArgs),
     /// Duplicate a slide with full metadata registration.
     Duplicate(SlideDuplicateArgs),
+    /// Reorder slides in ShowArchive.slideTree.
+    Reorder(SlideReorderArgs),
+    /// Delete a slide and associated metadata registrations.
+    Delete(SlideDeleteArgs),
 }
 
 #[derive(Args, Debug, Clone)]
@@ -406,6 +410,27 @@ struct SlideDuplicateArgs {
     /// Optional 1-based insertion position (defaults to directly after source).
     #[arg(long, short = 'p')]
     position: Option<usize>,
+}
+
+#[derive(Args, Debug, Clone)]
+struct SlideReorderArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    /// 1-based source slide index.
+    #[arg(long, short = 's')]
+    source: usize,
+    /// 1-based target slide index.
+    #[arg(long, short = 't')]
+    target: usize,
+}
+
+#[derive(Args, Debug, Clone)]
+struct SlideDeleteArgs {
+    /// Path to unpacked Keynote directory.
+    unpacked_dir: PathBuf,
+    /// 1-based source slide index to delete.
+    #[arg(long, short = 's')]
+    source: usize,
 }
 
 #[derive(Default, Debug)]
@@ -4136,6 +4161,14 @@ fn run_slide_duplicate(args: &SlideDuplicateArgs) -> Result<()> {
     native_duplicate_slide(&args.unpacked_dir, args.source, args.position)
 }
 
+fn run_slide_reorder(args: &SlideReorderArgs) -> Result<()> {
+    native_reorder_slides(&args.unpacked_dir, args.source, args.target)
+}
+
+fn run_slide_delete(args: &SlideDeleteArgs) -> Result<()> {
+    native_delete_slide(&args.unpacked_dir, args.source)
+}
+
 fn native_list_slides(unpacked_dir: &Path) -> Result<()> {
     let index_dir = unpacked_dir.join("Index");
     if !index_dir.exists() {
@@ -4644,6 +4677,397 @@ fn native_duplicate_slide(
     Ok(())
 }
 
+fn native_reorder_slides(
+    unpacked_dir: &Path,
+    source_index: usize,
+    target_index: usize,
+) -> Result<()> {
+    let doc_path = unpacked_dir.join("Index/Document.iwa.yaml");
+    if !doc_path.exists() {
+        bail!("Missing {}", doc_path.display());
+    }
+
+    let doc_raw = std::fs::read_to_string(&doc_path)?;
+    let mut doc_data: Value = serde_yaml::from_str(&doc_raw)?;
+
+    let mut reordered = false;
+    let mut moved_node_id = String::new();
+    let mut slide_count = 0usize;
+
+    if let Some(chunks) = doc_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+        'outer: for chunk in chunks {
+            let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+                continue;
+            };
+            for archive in archives {
+                let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut())
+                else {
+                    continue;
+                };
+                for obj in objects {
+                    if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("KN.ShowArchive") {
+                        continue;
+                    }
+                    let Some(obj_map) = obj.as_mapping_mut() else {
+                        continue;
+                    };
+                    let slide_tree_value = obj_map
+                        .entry(Value::String("slideTree".to_string()))
+                        .or_insert_with(|| Value::Mapping(serde_yaml::Mapping::new()));
+                    let Some(slide_tree_map) = slide_tree_value.as_mapping_mut() else {
+                        bail!("KN.ShowArchive.slideTree is not a mapping");
+                    };
+                    let slides_value = slide_tree_map
+                        .entry(Value::String("slides".to_string()))
+                        .or_insert_with(|| Value::Sequence(Vec::new()));
+                    let Some(slides_seq) = slides_value.as_sequence_mut() else {
+                        bail!("KN.ShowArchive.slideTree.slides is not a sequence");
+                    };
+
+                    slide_count = slides_seq.len();
+                    if source_index == 0 || source_index > slide_count {
+                        bail!(
+                            "Invalid --source {} (valid range: 1..={})",
+                            source_index,
+                            slide_count
+                        );
+                    }
+                    if target_index == 0 || target_index > slide_count {
+                        bail!(
+                            "Invalid --target {} (valid range: 1..={})",
+                            target_index,
+                            slide_count
+                        );
+                    }
+                    if source_index == target_index {
+                        println!("No-op: source and target are both {}", source_index);
+                        return Ok(());
+                    }
+
+                    let source_idx = source_index - 1;
+                    let target_idx = target_index - 1;
+                    let moved = slides_seq.remove(source_idx);
+                    moved_node_id = moved
+                        .get("identifier")
+                        .and_then(value_id_string)
+                        .unwrap_or_default();
+                    slides_seq.insert(target_idx, moved);
+                    reordered = true;
+                    break 'outer;
+                }
+            }
+        }
+    }
+
+    if !reordered {
+        bail!("Could not find KN.ShowArchive to reorder slides");
+    }
+
+    let out = serde_yaml::to_string(&doc_data)?;
+    std::fs::write(&doc_path, out)?;
+
+    println!(
+        "✓ Reordered slide {} -> {} (node {})",
+        source_index, target_index, moved_node_id
+    );
+    println!("  Slide count: {}", slide_count);
+    Ok(())
+}
+
+fn native_delete_slide(unpacked_dir: &Path, source_index: usize) -> Result<()> {
+    let doc_path = unpacked_dir.join("Index/Document.iwa.yaml");
+    let meta_path = unpacked_dir.join("Index/Metadata.iwa.yaml");
+    if !doc_path.exists() {
+        bail!("Missing {}", doc_path.display());
+    }
+    if !meta_path.exists() {
+        bail!("Missing {}", meta_path.display());
+    }
+
+    let doc_raw = std::fs::read_to_string(&doc_path)?;
+    let mut doc_data: Value = serde_yaml::from_str(&doc_raw)?;
+
+    let mut deleted_node_id = String::new();
+    let mut deleted_slide_id = String::new();
+    let mut new_slide_count = 0usize;
+
+    // Remove from ShowArchive.slideTree.slides and strip node refs from show header messageInfos.
+    let mut show_updated = false;
+    if let Some(chunks) = doc_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+        'show_loop: for chunk in chunks.iter_mut() {
+            let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+                continue;
+            };
+            for archive in archives.iter_mut() {
+                let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut())
+                else {
+                    continue;
+                };
+                for obj in objects.iter_mut() {
+                    if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("KN.ShowArchive") {
+                        continue;
+                    }
+                    let Some(obj_map) = obj.as_mapping_mut() else {
+                        continue;
+                    };
+                    let slide_tree_value = obj_map
+                        .entry(Value::String("slideTree".to_string()))
+                        .or_insert_with(|| Value::Mapping(serde_yaml::Mapping::new()));
+                    let Some(slide_tree_map) = slide_tree_value.as_mapping_mut() else {
+                        bail!("KN.ShowArchive.slideTree is not a mapping");
+                    };
+                    let slides_value = slide_tree_map
+                        .entry(Value::String("slides".to_string()))
+                        .or_insert_with(|| Value::Sequence(Vec::new()));
+                    let Some(slides_seq) = slides_value.as_sequence_mut() else {
+                        bail!("KN.ShowArchive.slideTree.slides is not a sequence");
+                    };
+
+                    let slide_count = slides_seq.len();
+                    if source_index == 0 || source_index > slide_count {
+                        bail!(
+                            "Invalid --source {} (valid range: 1..={})",
+                            source_index,
+                            slide_count
+                        );
+                    }
+                    if slide_count <= 1 {
+                        bail!("Refusing to delete the last remaining slide");
+                    }
+
+                    let removed = slides_seq.remove(source_index - 1);
+                    deleted_node_id = removed
+                        .get("identifier")
+                        .and_then(value_id_string)
+                        .unwrap_or_default();
+                    new_slide_count = slides_seq.len();
+
+                    if let Some(header_map) =
+                        archive.get_mut("header").and_then(|h| h.as_mapping_mut())
+                        && let Some(msg_infos) = header_map
+                            .get_mut(Value::String("messageInfos".to_string()))
+                            .and_then(|v| v.as_sequence_mut())
+                    {
+                        for msg in msg_infos {
+                            let Some(msg_map) = msg.as_mapping_mut() else {
+                                continue;
+                            };
+                            if let Some(ref_seq) = msg_map
+                                .get_mut(Value::String("objectReferences".to_string()))
+                                .and_then(|v| v.as_sequence_mut())
+                            {
+                                ref_seq.retain(|entry| {
+                                    value_id_string(entry).as_deref()
+                                        != Some(deleted_node_id.as_str())
+                                });
+                                if ref_seq.is_empty() {
+                                    msg_map.remove(Value::String("objectReferences".to_string()));
+                                }
+                            }
+                        }
+                    }
+
+                    show_updated = true;
+                    break 'show_loop;
+                }
+            }
+        }
+    }
+    if !show_updated {
+        bail!("Could not find KN.ShowArchive");
+    }
+    if deleted_node_id.is_empty() {
+        bail!("Failed to resolve deleted slide node identifier");
+    }
+
+    // Resolve slide ID from node archive before removing node archive.
+    if let Some(chunks) = doc_data.get("chunks").and_then(|c| c.as_sequence()) {
+        'node_lookup: for chunk in chunks {
+            let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) else {
+                continue;
+            };
+            for archive in archives {
+                if archive_id(archive).as_deref() != Some(deleted_node_id.as_str()) {
+                    continue;
+                }
+                if let Some(node_obj) = archive
+                    .get("objects")
+                    .and_then(|o| o.as_sequence())
+                    .and_then(|o| o.first())
+                {
+                    deleted_slide_id = node_obj
+                        .get("slide")
+                        .and_then(|s| s.get("identifier"))
+                        .and_then(value_id_string)
+                        .unwrap_or_default();
+                }
+                break 'node_lookup;
+            }
+        }
+    }
+    if deleted_slide_id.is_empty() {
+        bail!(
+            "Could not resolve slide identifier for node {}",
+            deleted_node_id
+        );
+    }
+
+    // Remove SlideNodeArchive from Document.iwa archives.
+    let mut removed_node_archives = 0usize;
+    if let Some(chunks) = doc_data.get_mut("chunks").and_then(|c| c.as_sequence_mut()) {
+        for chunk in chunks.iter_mut() {
+            let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+                continue;
+            };
+            let before = archives.len();
+            archives
+                .retain(|archive| archive_id(archive).as_deref() != Some(deleted_node_id.as_str()));
+            removed_node_archives += before.saturating_sub(archives.len());
+        }
+    }
+    if removed_node_archives == 0 {
+        bail!(
+            "Expected to remove node archive {}, but none were removed",
+            deleted_node_id
+        );
+    }
+
+    let doc_out = serde_yaml::to_string(&doc_data)?;
+    std::fs::write(&doc_path, doc_out)?;
+
+    // Update Metadata.iwa.
+    let meta_raw = std::fs::read_to_string(&meta_path)?;
+    let mut meta_data: Value = serde_yaml::from_str(&meta_raw)?;
+    let Some(meta_chunks) = meta_data
+        .get_mut("chunks")
+        .and_then(|c| c.as_sequence_mut())
+    else {
+        bail!("Metadata missing chunks");
+    };
+
+    let mut removed_slide_components = 0usize;
+    let mut removed_doc_uuid_entries = 0usize;
+    let mut removed_doc_external_refs = 0usize;
+    let mut pkg_meta_updated = false;
+
+    for chunk in meta_chunks.iter_mut() {
+        let Some(archives) = chunk.get_mut("archives").and_then(|a| a.as_sequence_mut()) else {
+            continue;
+        };
+        for archive in archives.iter_mut() {
+            let Some(objects) = archive.get_mut("objects").and_then(|o| o.as_sequence_mut()) else {
+                continue;
+            };
+            for obj in objects.iter_mut() {
+                if obj.get("_pbtype").and_then(|p| p.as_str()) != Some("TSP.PackageMetadata") {
+                    continue;
+                }
+                let Some(pkg_map) = obj.as_mapping_mut() else {
+                    continue;
+                };
+                let components = pkg_map
+                    .entry(Value::String("components".to_string()))
+                    .or_insert_with(|| Value::Sequence(Vec::new()));
+                let Some(components_seq) = components.as_sequence_mut() else {
+                    bail!("Metadata components is not a sequence");
+                };
+
+                // Remove slide component entry.
+                let before_components = components_seq.len();
+                let target_locator = format!("Slide-{}", deleted_slide_id);
+                components_seq.retain(|comp| {
+                    let comp_id = comp.get("identifier").and_then(value_id_string);
+                    let comp_locator = comp.get("locator").and_then(|v| v.as_str());
+                    comp_id.as_deref() != Some(deleted_slide_id.as_str())
+                        && comp_locator != Some(target_locator.as_str())
+                });
+                removed_slide_components += before_components.saturating_sub(components_seq.len());
+
+                // Update Document component registrations.
+                if let Some(doc_component) = components_seq.iter_mut().find(|comp| {
+                    comp.get("preferredLocator")
+                        .and_then(|v| v.as_str())
+                        .is_some_and(|s| s == "Document")
+                        || comp.get("identifier").and_then(value_id_string).as_deref() == Some("1")
+                }) && let Some(doc_map) = doc_component.as_mapping_mut()
+                {
+                    if let Some(uuid_seq) = doc_map
+                        .get_mut(Value::String("objectUuidMapEntries".to_string()))
+                        .and_then(|v| v.as_sequence_mut())
+                    {
+                        let before = uuid_seq.len();
+                        uuid_seq.retain(|entry| {
+                            entry.get("identifier").and_then(value_id_string).as_deref()
+                                != Some(deleted_node_id.as_str())
+                        });
+                        removed_doc_uuid_entries += before.saturating_sub(uuid_seq.len());
+                    }
+
+                    if let Some(ext_seq) = doc_map
+                        .get_mut(Value::String("externalReferences".to_string()))
+                        .and_then(|v| v.as_sequence_mut())
+                    {
+                        let before = ext_seq.len();
+                        ext_seq.retain(|entry| {
+                            entry
+                                .get("componentIdentifier")
+                                .and_then(value_id_string)
+                                .as_deref()
+                                != Some(deleted_slide_id.as_str())
+                        });
+                        removed_doc_external_refs += before.saturating_sub(ext_seq.len());
+                    }
+                }
+
+                pkg_meta_updated = true;
+                break;
+            }
+            if pkg_meta_updated {
+                break;
+            }
+        }
+        if pkg_meta_updated {
+            break;
+        }
+    }
+    if !pkg_meta_updated {
+        bail!("Could not update TSP.PackageMetadata");
+    }
+
+    let meta_out = serde_yaml::to_string(&meta_data)?;
+    std::fs::write(&meta_path, meta_out)?;
+
+    // Delete Slide-XXXX.iwa.yaml file.
+    let slide_file_path = unpacked_dir.join(format!("Index/Slide-{}.iwa.yaml", deleted_slide_id));
+    let mut deleted_slide_file = false;
+    if slide_file_path.exists() {
+        std::fs::remove_file(&slide_file_path)
+            .with_context(|| format!("remove {}", slide_file_path.display()))?;
+        deleted_slide_file = true;
+    }
+
+    println!("✓ Deleted slide {}", source_index);
+    println!("  Removed node: {}", deleted_node_id);
+    println!("  Removed slide: {}", deleted_slide_id);
+    println!("  Remaining slides: {}", new_slide_count);
+    println!("  Removed node archives: {}", removed_node_archives);
+    println!("  Removed slide components: {}", removed_slide_components);
+    println!(
+        "  Removed Document registrations: uuid_entries={}, external_refs={}",
+        removed_doc_uuid_entries, removed_doc_external_refs
+    );
+    println!(
+        "  Removed slide file: {}{}",
+        slide_file_path.display(),
+        if deleted_slide_file {
+            ""
+        } else {
+            " (already missing)"
+        }
+    );
+    Ok(())
+}
+
 fn native_inspect_slide(unpacked_dir: &Path, verbose: bool) -> Result<()> {
     let index_dir = unpacked_dir.join("Index");
     if !index_dir.exists() {
@@ -5140,6 +5564,8 @@ fn main() -> Result<()> {
             SlideCommand::List(args) => run_slide_list(&args)?,
             SlideCommand::Inspect(args) => run_slide_inspect(&args)?,
             SlideCommand::Duplicate(args) => run_slide_duplicate(&args)?,
+            SlideCommand::Reorder(args) => run_slide_reorder(&args)?,
+            SlideCommand::Delete(args) => run_slide_delete(&args)?,
         },
 
         // Legacy verb-first aliases.
