@@ -1268,63 +1268,52 @@ fn run_python_tool(script_name: &str, args: &[String]) -> Result<()> {
 }
 
 fn apply_shape_object(unpacked_dir: &Path, shape: &ShapeObject) -> Result<()> {
-    let mut args = vec![
-        unpacked_dir.display().to_string(),
-        "--type".to_string(),
-        shape.shape.clone(),
-        "--x".to_string(),
-        shape.x.to_string(),
-        "--y".to_string(),
-        shape.y.to_string(),
-        "--width".to_string(),
-        shape.width.to_string(),
-        "--height".to_string(),
-        shape.height.to_string(),
-    ];
-
-    let mut has_gradient = false;
-    if let Some(gradient) = &shape.gradient {
-        args.push("--gradient".to_string());
-        args.push(gradient.clone());
-        has_gradient = true;
+    // Determine color and gradient
+    let (color_str, gradient_opt) = if let Some(gradient) = &shape.gradient {
+        ("black".to_string(), Some(gradient.as_str()))
     } else if let Some(fill) = &shape.fill {
         if fill.contains(',') {
-            args.push("--gradient".to_string());
-            args.push(fill.clone());
-            has_gradient = true;
+            // Gradient specified as fill
+            ("black".to_string(), Some(fill.as_str()))
         } else {
-            args.push("--color".to_string());
-            args.push(fill.clone());
+            (fill.clone(), None)
         }
-    }
+    } else {
+        ("black".to_string(), None)
+    };
 
-    if has_gradient {
-        if let Some(kind) = &shape.gradient_type {
-            args.push("--gradient-type".to_string());
-            args.push(kind.clone());
-        }
-        if let Some(angle) = shape.gradient_angle {
-            args.push("--gradient-angle".to_string());
-            args.push(angle.to_string());
-        }
-    }
+    let gradient_type = shape.gradient_type.as_deref().unwrap_or("linear");
+    let gradient_angle = shape.gradient_angle.unwrap_or(0.0);
 
-    if let Some(stroke) = &shape.stroke {
-        args.push("--stroke-width".to_string());
-        args.push(stroke.width.to_string());
-        args.push("--stroke-color".to_string());
-        args.push(stroke.color.clone());
-    }
-    if let Some(opacity) = shape.opacity {
-        args.push("--opacity".to_string());
-        args.push(opacity.to_string());
-    }
-    if let Some(angle) = shape.angle {
-        args.push("--angle".to_string());
-        args.push(angle.to_string());
-    }
+    let (stroke_width, stroke_color) = if let Some(stroke) = &shape.stroke {
+        (stroke.width, stroke.color.clone())
+    } else {
+        (0.0, "black".to_string())
+    };
 
-    run_python_tool("add_shape.py", &args)
+    let opacity = shape.opacity.unwrap_or(1.0);
+    let angle = shape.angle.unwrap_or(0.0);
+
+    // Call native implementation directly (no Python!)
+    native_add_shape(
+        unpacked_dir,
+        &shape.shape,
+        shape.x,
+        shape.y,
+        shape.width,
+        shape.height,
+        &color_str,
+        gradient_opt,
+        gradient_type,
+        gradient_angle,
+        None, // x2 (for lines)
+        None, // y2 (for lines)
+        0.0,  // radius
+        stroke_width,
+        &stroke_color,
+        opacity,
+        angle,
+    )
 }
 
 fn apply_deck_spec(spec_path: &Path, output: &Path) -> Result<()> {
