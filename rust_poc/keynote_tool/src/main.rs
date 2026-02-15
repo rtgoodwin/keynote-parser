@@ -557,12 +557,28 @@ struct ShapeObject {
     gradient_type: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     gradient_angle: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    path: Option<Vec<PathElementSpec>>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 struct StrokeSpec {
     width: f64,
     color: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct PathPointSpec {
+    x: f64,
+    y: f64,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct PathElementSpec {
+    #[serde(rename = "type")]
+    kind: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    points: Vec<PathPointSpec>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -1223,6 +1239,9 @@ fn validate_deck_spec(spec: &DeckSpec) -> Result<()> {
     if spec.template.trim().is_empty() {
         bail!("deck spec requires a non-empty template path");
     }
+    if spec.slides.is_empty() {
+        bail!("deck spec requires at least one slide");
+    }
 
     let valid_shapes = [
         "rect",
@@ -1236,6 +1255,7 @@ fn validate_deck_spec(spec: &DeckSpec) -> Result<()> {
         "triangle",
         "star",
         "arrow",
+        "path",
     ];
 
     for (slide_idx, slide) in spec.slides.iter().enumerate() {
@@ -1276,9 +1296,95 @@ fn validate_deck_spec(spec: &DeckSpec) -> Result<()> {
                             obj_idx
                         );
                     }
+                    if shape_name == "path" {
+                        let path = shape.path.as_ref().ok_or_else(|| {
+                            anyhow::anyhow!(
+                                "slide {} object {}: shape 'path' requires non-empty 'path' elements",
+                                slide_idx,
+                                obj_idx
+                            )
+                        })?;
+                        if path.is_empty() {
+                            bail!(
+                                "slide {} object {}: shape 'path' requires non-empty 'path' elements",
+                                slide_idx,
+                                obj_idx
+                            );
+                        }
+                        for (elem_idx, elem) in path.iter().enumerate() {
+                            let kind = elem.kind.trim();
+                            match kind {
+                                "moveTo" | "lineTo" => {
+                                    if elem.points.is_empty() {
+                                        bail!(
+                                            "slide {} object {} path element {} ('{}') requires at least 1 point",
+                                            slide_idx,
+                                            obj_idx,
+                                            elem_idx,
+                                            kind
+                                        );
+                                    }
+                                }
+                                "curveTo" => {
+                                    if elem.points.len() < 3 {
+                                        bail!(
+                                            "slide {} object {} path element {} ('curveTo') requires at least 3 points",
+                                            slide_idx,
+                                            obj_idx,
+                                            elem_idx
+                                        );
+                                    }
+                                }
+                                "closeSubpath" => {}
+                                _ => {
+                                    bail!(
+                                        "slide {} object {} path element {} has unsupported type '{}'",
+                                        slide_idx,
+                                        obj_idx,
+                                        elem_idx,
+                                        kind
+                                    );
+                                }
+                            }
+                        }
+                    }
                 }
-                ObjectSpec::Text(_) => {}
-                ObjectSpec::Image(_) => {}
+                ObjectSpec::Text(text) => {
+                    if text.content.trim().is_empty() {
+                        bail!(
+                            "slide {} object {}: text content must be non-empty",
+                            slide_idx,
+                            obj_idx
+                        );
+                    }
+                    if let Some(opacity) = text.opacity
+                        && !(0.0..=1.0).contains(&opacity)
+                    {
+                        bail!(
+                            "slide {} object {}: text opacity must be between 0.0 and 1.0",
+                            slide_idx,
+                            obj_idx
+                        );
+                    }
+                }
+                ObjectSpec::Image(image) => {
+                    if image.path.trim().is_empty() {
+                        bail!(
+                            "slide {} object {}: image path must be non-empty",
+                            slide_idx,
+                            obj_idx
+                        );
+                    }
+                    if let Some(opacity) = image.opacity
+                        && !(0.0..=1.0).contains(&opacity)
+                    {
+                        bail!(
+                            "slide {} object {}: image opacity must be between 0.0 and 1.0",
+                            slide_idx,
+                            obj_idx
+                        );
+                    }
+                }
             }
         }
     }
@@ -1387,25 +1493,34 @@ fn run_python_tool(script_name: &str, args: &[String]) -> Result<()> {
     run_command(cmd, &format!("python tool {}", script_name))
 }
 
-fn get_slide_id_by_index(unpacked_dir: &Path, index: usize) -> Result<String> {
+fn collect_slide_ids_in_show_order(unpacked_dir: &Path) -> Result<Vec<String>> {
     let doc_path = unpacked_dir.join("Index/Document.iwa.yaml");
     let content = std::fs::read_to_string(&doc_path)?;
     let doc_data: Value = serde_yaml::from_str(&content)?;
 
+    let mut slide_ids = Vec::new();
     if let Some(chunks) = doc_data.get("chunks").and_then(|c| c.as_sequence()) {
         for chunk in chunks {
             if let Some(archives) = chunk.get("archives").and_then(|a| a.as_sequence()) {
                 for archive in archives {
                     if let Some(objects) = archive.get("objects").and_then(|o| o.as_sequence()) {
                         for obj in objects {
-                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("KN.ShowArchive") {
-                                if let Some(slides) = obj.get("slideTree").and_then(|s| s.get("slides")).and_then(|s| s.as_sequence()) {
-                                    if index < slides.len() {
-                                        if let Some(node_id) = slides[index].get("identifier").and_then(value_id_string) {
-                                            return get_slide_id_from_node_id(&doc_data, &node_id);
-                                        }
+                            if obj.get("_pbtype").and_then(|p| p.as_str()) == Some("KN.ShowArchive")
+                                && let Some(slides) = obj
+                                    .get("slideTree")
+                                    .and_then(|s| s.get("slides"))
+                                    .and_then(|s| s.as_sequence())
+                            {
+                                for slide in slides {
+                                    if let Some(node_id) =
+                                        slide.get("identifier").and_then(value_id_string)
+                                        && let Ok(slide_id) =
+                                            get_slide_id_from_node_id(&doc_data, &node_id)
+                                    {
+                                        slide_ids.push(slide_id);
                                     }
                                 }
+                                return Ok(slide_ids);
                             }
                         }
                     }
@@ -1413,7 +1528,19 @@ fn get_slide_id_by_index(unpacked_dir: &Path, index: usize) -> Result<String> {
             }
         }
     }
-    bail!("Could not find slide at index {}", index);
+    bail!("Could not find ShowArchive slide list in Document.iwa.yaml");
+}
+
+fn get_slide_id_by_index(unpacked_dir: &Path, index: usize) -> Result<String> {
+    let slide_ids = collect_slide_ids_in_show_order(unpacked_dir)?;
+    if index >= slide_ids.len() {
+        bail!(
+            "Could not find slide at index {} (slide count={})",
+            index,
+            slide_ids.len()
+        );
+    }
+    Ok(slide_ids[index].clone())
 }
 
 fn get_slide_id_from_node_id(doc_data: &Value, node_id: &str) -> Result<String> {
@@ -1448,6 +1575,62 @@ fn load_slide_by_id(unpacked_dir: &Path, slide_id: &str) -> Result<(PathBuf, Val
 }
 
 fn apply_shape_object(unpacked_dir: &Path, shape: &ShapeObject, slide_id: &str) -> Result<()> {
+    if shape.shape.eq_ignore_ascii_case("path") {
+        let path_spec = shape.path.as_ref().ok_or_else(|| {
+            anyhow::anyhow!("shape 'path' requires 'path' elements in deck spec")
+        })?;
+        let path_elements: Vec<serde_json::Value> = path_spec
+            .iter()
+            .map(|elem| {
+                let mut points = Vec::new();
+                for p in &elem.points {
+                    points.push(json!({"x": p.x, "y": p.y}));
+                }
+                if points.is_empty() {
+                    json!({"type": elem.kind})
+                } else {
+                    json!({"type": elem.kind, "points": points})
+                }
+            })
+            .collect();
+
+        let (color_str, gradient_opt) = if let Some(gradient) = &shape.gradient {
+            ("black".to_string(), Some(gradient.as_str()))
+        } else if let Some(fill) = &shape.fill {
+            if fill.contains(',') {
+                ("black".to_string(), Some(fill.as_str()))
+            } else {
+                (fill.clone(), None)
+            }
+        } else {
+            ("black".to_string(), None)
+        };
+
+        let (stroke_width, stroke_color) = if let Some(stroke) = &shape.stroke {
+            (stroke.width, stroke.color.clone())
+        } else {
+            (0.0, "black".to_string())
+        };
+
+        return native_add_custom_path_shape(
+            unpacked_dir,
+            shape.x,
+            shape.y,
+            shape.width,
+            shape.height,
+            &color_str,
+            gradient_opt,
+            shape.gradient_type.as_deref().unwrap_or("linear"),
+            shape.gradient_angle.unwrap_or(0.0),
+            stroke_width,
+            &stroke_color,
+            shape.opacity.unwrap_or(1.0),
+            shape.angle.unwrap_or(0.0),
+            path_elements,
+            Some(slide_id),
+        );
+    }
+
     // Determine color and gradient
     let (color_str, gradient_opt) = if let Some(gradient) = &shape.gradient {
         ("black".to_string(), Some(gradient.as_str()))
@@ -1516,14 +1699,22 @@ fn apply_text_object(unpacked_dir: &Path, text: &TextObject, slide_id: &str) -> 
     )
 }
 
-fn apply_image_object(unpacked_dir: &Path, image: &ImageObject, slide_id: &str) -> Result<()> {
-    let image_path = Path::new(&image.path);
+fn apply_image_object(
+    unpacked_dir: &Path,
+    image: &ImageObject,
+    slide_id: &str,
+    spec_dir: &Path,
+) -> Result<()> {
+    let image_path = {
+        let p = PathBuf::from(&image.path);
+        if p.is_absolute() { p } else { spec_dir.join(p) }
+    };
     let opacity = image.opacity.unwrap_or(1.0);
     let angle = image.angle.unwrap_or(0.0);
 
     native_add_image(
         unpacked_dir,
-        image_path,
+        &image_path,
         image.x.unwrap_or(0.0),
         image.y.unwrap_or(0.0),
         image.width,
@@ -1537,6 +1728,7 @@ fn apply_image_object(unpacked_dir: &Path, image: &ImageObject, slide_id: &str) 
 fn apply_deck_spec(spec_path: &Path, output: &Path) -> Result<()> {
     let spec = load_deck_spec(spec_path)?;
     validate_deck_spec(&spec)?;
+    let spec_dir = spec_path.parent().unwrap_or_else(|| Path::new("."));
 
     let template_path = resolve_template_path(spec_path, &spec.template);
     if !template_path.exists() {
@@ -1557,11 +1749,22 @@ fn apply_deck_spec(spec_path: &Path, output: &Path) -> Result<()> {
         run_keynote_parser_unpack(&template_path, Some(&unpacked))?;
     }
 
-    // Duplicate slides if needed
-    if spec.slides.len() > 1 {
-        for _ in 1..spec.slides.len() {
-             native_duplicate_slide(&unpacked, 1, None)?;
-        }
+    // DSL is source-of-truth for slide count:
+    // 1) Keep only template's first slide as the base.
+    // 2) Duplicate that first slide to the exact spec slide count.
+    let mut current_slide_count = collect_slide_ids_in_show_order(&unpacked)?.len();
+    if current_slide_count == 0 {
+        bail!("template has no slides: {}", template_path.display());
+    }
+
+    while current_slide_count > 1 {
+        // Always delete slide 2 so slide 1 remains the base.
+        native_delete_slide(&unpacked, 2)?;
+        current_slide_count -= 1;
+    }
+
+    for _ in 1..spec.slides.len() {
+        native_duplicate_slide(&unpacked, 1, None)?;
     }
 
     // Apply objects to each slide
@@ -1576,7 +1779,7 @@ fn apply_deck_spec(spec_path: &Path, output: &Path) -> Result<()> {
                     apply_text_object(&unpacked, text, &slide_id)?;
                 }
                 ObjectSpec::Image(image) => {
-                    apply_image_object(&unpacked, image, &slide_id)?;
+                    apply_image_object(&unpacked, image, &slide_id, spec_dir)?;
                 }
             }
         }
@@ -5807,6 +6010,7 @@ fn extract_shapes_from_slide_yaml(path: &Path) -> Result<Vec<ObjectSpec>> {
             gradient: None,
             gradient_type: None,
             gradient_angle: None,
+            path: None,
         }));
     }
 
@@ -6072,6 +6276,7 @@ mod tests {
                     gradient: None,
                     gradient_type: None,
                     gradient_angle: None,
+                    path: None,
                 })],
             }],
         };
